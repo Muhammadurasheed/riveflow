@@ -12,7 +12,11 @@ export default function PrivacyPage() {
           privacy setting always wins.
         </p>
         <p className="text-sm leading-relaxed text-ink-600">
-          For data inquiries or deletion requests, contact hello@riveflow.app.
+          For data inquiries or deletion requests, contact{' '}
+          <a href="mailto:rasheed@riveflow.live" className="font-medium text-river-700 hover:underline">
+            rasheed@riveflow.live
+          </a>
+          .
         </p>
         <Link href="/" className="inline-block text-sm font-semibold text-river-700 hover:underline">
           Back to home

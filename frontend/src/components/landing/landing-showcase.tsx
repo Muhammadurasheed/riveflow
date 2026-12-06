@@ -459,7 +459,7 @@ export function LandingShowcase() {
                 amountMinor={5_000_000n}
                 paidAtLabel="5 Dec 2026"
                 contributorLabel="Amina O."
-                verifyUrl="https://riveflow.app/verify/RF-RC-4910B"
+                verifyUrl="https://riveflow.live/verify/RF-RC-4910B"
               />
             </div>
           </div>
@@ -543,7 +543,13 @@ export function LandingShowcase() {
           <div>
             <RiveWordmark />
             <p className="mt-2 text-xs text-ink-600">
-              RiveFlow is operated by Rive Ltd · Lagos, Nigeria · hello@riveflow.app
+              RiveFlow is operated by Rive Ltd · Lagos, Nigeria ·{' '}
+              <a
+                href="mailto:rasheed@riveflow.live"
+                className="font-medium text-river-700 hover:underline"
+              >
+                rasheed@riveflow.live
+              </a>
             </p>
           </div>
           <div className="flex flex-wrap gap-5 text-xs font-medium">

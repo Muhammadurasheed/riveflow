@@ -298,7 +298,7 @@ export default function DesignGalleryPage() {
                   amountMinor={2_000_000n}
                   paidAtLabel="5 Dec 2026, 10:15 PM"
                   contributorLabel="Anonymous"
-                  verifyUrl="https://riveflow.app/verify/RF-RC-8821A"
+                  verifyUrl="https://riveflow.live/verify/RF-RC-8821A"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-line bg-surface p-4">
@@ -307,17 +307,17 @@ export default function DesignGalleryPage() {
                     <AvatarInitials name="Anonymous" anonymous />
                   </div>
                   <div className="flex flex-1 flex-col gap-2">
-                    <CopyField value="https://riveflow.app/f/end-of-year-9a4b" />
+                    <CopyField value="https://riveflow.live/f/end-of-year-9a4b" />
                     <ShareButton
                       title="RiveFlow Demo"
                       text="Contribute to our shared Flow"
-                      url="https://riveflow.app/f/end-of-year-9a4b"
+                      url="https://riveflow.live/f/end-of-year-9a4b"
                     />
                   </div>
                 </div>
 
                 <div className="flex justify-center rounded-[20px] border border-line bg-surface p-5">
-                  <QRBlock value="https://riveflow.app/f/end-of-year-9a4b?s=qr" />
+                  <QRBlock value="https://riveflow.live/f/end-of-year-9a4b?s=qr" />
                 </div>
               </div>
             </div>
