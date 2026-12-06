@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Fraunces, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { AuthProvider } from '@/components/auth/auth-provider';
 import { Providers } from '@/components/providers';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ToastProvider } from '@/components/ui/toast';
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-screen bg-paper text-ink-950 antialiased">
         <ThemeProvider>
           <Providers>
-            <ToastProvider>{children}</ToastProvider>
+            <AuthProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </AuthProvider>
           </Providers>
         </ThemeProvider>
       </body>

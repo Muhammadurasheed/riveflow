@@ -4,6 +4,358 @@
  */
 
 export interface paths {
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AuthController_getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["UsersController_getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["UsersController_updateMe"];
+        trace?: never;
+    };
+    "/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FlowsController_listMine"];
+        put?: never;
+        post: operations["FlowsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FlowsController_getOne"];
+        put?: never;
+        post?: never;
+        delete: operations["FlowsController_deleteDraft"];
+        options?: never;
+        head?: never;
+        patch: operations["FlowsController_update"];
+        trace?: never;
+    };
+    "/flows/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FlowsController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FlowsController_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FlowsController_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FlowsController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FlowsController_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/collaborators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FlowsController_inviteCollaborator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MembersController_list"];
+        put?: never;
+        post: operations["MembersController_addOne"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/members/parse-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MembersController_parseList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/members/csv-validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MembersController_validateCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/members/csv-commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MembersController_commitCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["MembersController_removeOne"];
+        options?: never;
+        head?: never;
+        patch: operations["MembersController_updateOne"];
+        trace?: never;
+    };
+    "/flows/{id}/members/{memberId}/rotate-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MembersController_rotateToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payees/banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayeesController_listBanks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payees/mobile-money": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayeesController_listMobileMoney"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/payee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayeesController_getForFlow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/payee/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayeesController_resolveAndSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/documents/sign-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DocumentsController_signUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_list"];
+        put?: never;
+        post: operations["DocumentsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -24,6 +376,265 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UserProfileDto: {
+            /** @example usr_123 */
+            id: string;
+            /** @example rasheed@riveflow.live */
+            email: string;
+            /** @example Rasheed Yekini */
+            displayName: string;
+            /** @example https://lh3.googleusercontent.com/... */
+            avatarUrl?: string | null;
+            /** @example +2348012345678 */
+            phone?: string | null;
+            /**
+             * @example TIER_0
+             * @enum {string}
+             */
+            kycTier: "TIER_0" | "TIER_1" | "TIER_2";
+            /**
+             * @example USER
+             * @enum {string}
+             */
+            role: "USER" | "ADMIN";
+        };
+        UpdateMeDto: {
+            /** @example Rasheed Yekini */
+            displayName?: string;
+            /** @example +2348012345678 */
+            phone?: string;
+        };
+        CreateFlowDto: {
+            /**
+             * @example POOL
+             * @enum {string}
+             */
+            type?: "POOL" | "SPLIT";
+            /**
+             * @example FAMILY
+             * @enum {string}
+             */
+            category?: "SCHOOL" | "MEDICAL" | "RENT_BILLS" | "EVENT" | "COMMUNITY" | "FAMILY" | "GROUP_PURCHASE" | "EMERGENCY" | "OTHER";
+            /** @example End-of-year family reunion */
+            title?: string;
+        };
+        FlowResponseDto: {
+            id: string;
+            slug: string;
+            /** @enum {string} */
+            type: "POOL" | "SPLIT";
+            /** @enum {string} */
+            category: "SCHOOL" | "MEDICAL" | "RENT_BILLS" | "EVENT" | "COMMUNITY" | "FAMILY" | "GROUP_PURCHASE" | "EMERGENCY" | "OTHER";
+            title: string;
+            story: string;
+            coverImageUrl?: string | null;
+            galleryUrls: string[];
+            currency: string;
+            acceptedPaymentCurrencies: string[];
+            targetKobo?: string | null;
+            deadlineAt?: string | null;
+            /** @enum {string} */
+            deadlinePolicy: "NONE" | "SOFT_REMINDER" | "HARD_STOP";
+            /** @enum {string} */
+            status: "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "UNDER_REVIEW";
+            /** @enum {string} */
+            overTargetPolicy: "KEEP_OPEN" | "STOP_AT_TARGET" | "STRETCH_GOAL";
+            minContributionKobo: string;
+            suggestedAmounts: number[];
+            /** @enum {string} */
+            feePayer: "CONTRIBUTOR" | "ORGANISER";
+            /** @enum {string} */
+            ledgerVisibility: "FULL" | "NAMES_ONLY" | "AMOUNTS_ONLY" | "TOTALS_ONLY";
+            showRoster: boolean;
+            showMessages: boolean;
+            /** @enum {string} */
+            payeeKind: "INDIVIDUAL" | "BUSINESS" | "INSTITUTION";
+            hasPasscode: boolean;
+            raisedKobo: string;
+            cashRecordedKobo: string;
+            releasedKobo: string;
+            settledAvailableKobo: string;
+            firstPaymentAt?: string | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        UpdateFlowDto: {
+            /** @enum {string} */
+            type?: "POOL" | "SPLIT";
+            /** @enum {string} */
+            category?: "SCHOOL" | "MEDICAL" | "RENT_BILLS" | "EVENT" | "COMMUNITY" | "FAMILY" | "GROUP_PURCHASE" | "EMERGENCY" | "OTHER";
+            /** @example End-of-year family dinner */
+            title?: string;
+            /** @example Bringing everyone together in Lagos this December. */
+            story?: string;
+            /** @example /images/i10-cover-family.webp */
+            coverImageUrl?: string | null;
+            galleryUrls?: string[];
+            /** @example NGN */
+            currency?: string;
+            /**
+             * @example [
+             *       "NGN",
+             *       "USD",
+             *       "GHS",
+             *       "KES"
+             *     ]
+             */
+            acceptedPaymentCurrencies?: string[];
+            /**
+             * @description BigInt minor units as base-10 string
+             * @example 50000000
+             */
+            targetKobo?: string | null;
+            /** @example 2026-12-28T23:59:59.000Z */
+            deadlineAt?: string | null;
+            /** @enum {string} */
+            deadlinePolicy?: "NONE" | "SOFT_REMINDER" | "HARD_STOP";
+            /** @enum {string} */
+            overTargetPolicy?: "KEEP_OPEN" | "STOP_AT_TARGET" | "STRETCH_GOAL";
+            /** @example 50000 */
+            minContributionKobo?: string;
+            /**
+             * @example [
+             *       200000,
+             *       500000,
+             *       1000000
+             *     ]
+             */
+            suggestedAmounts?: number[];
+            /** @enum {string} */
+            feePayer?: "CONTRIBUTOR" | "ORGANISER";
+            /** @enum {string} */
+            ledgerVisibility?: "FULL" | "NAMES_ONLY" | "AMOUNTS_ONLY" | "TOTALS_ONLY";
+            showRoster?: boolean;
+            showMessages?: boolean;
+            /** @enum {string} */
+            payeeKind?: "INDIVIDUAL" | "BUSINESS" | "INSTITUTION";
+            /**
+             * @description Optional 6-char passcode (hashed on server)
+             * @example 123456
+             */
+            passcode?: string | null;
+        };
+        InviteCollaboratorDto: {
+            /** @example amaka@example.com */
+            email: string;
+            /**
+             * @example CO_SIGNER
+             * @enum {string}
+             */
+            role: "CO_ORGANISER" | "CO_SIGNER";
+        };
+        MemberResponseDto: {
+            id: string;
+            flowId: string;
+            name: string;
+            contact?: string | null;
+            expectedCurrency?: string | null;
+            shareKobo?: string | null;
+            paidKobo: string;
+            /** @enum {string} */
+            status: "OWING" | "PARTIAL" | "CLEARED" | "OVERPAID" | "EXCUSED";
+            /** @description Returned ONLY once upon creation or token rotation */
+            personalToken?: string;
+        };
+        ParseMemberListDto: {
+            /**
+             * @example Ade 08012345678 5000
+             *     Amina amina@example.com 10000
+             */
+            text: string;
+            /** @example true */
+            requireShare?: boolean;
+        };
+        CsvCommitDto: {
+            /** @example imp_8f7a1b2c... */
+            importToken: string;
+        };
+        AddMemberDto: {
+            /** @example Chinedu Okafor */
+            name: string;
+            /** @example +2348012345678 */
+            contact?: string;
+            /** @example USD */
+            expectedCurrency?: string;
+            /** @example 2500000 */
+            shareKobo?: string | null;
+        };
+        UpdateMemberDto: {
+            /** @example Chinedu Okafor */
+            name?: string;
+            /** @example 3000000 */
+            shareKobo?: string | null;
+            /** @example true */
+            excused?: boolean;
+        };
+        PayeeResponseDto: {
+            id: string;
+            flowId: string;
+            /** @enum {string} */
+            rail: "BANK_ACCOUNT" | "MOBILE_MONEY";
+            countryCode: string;
+            currency: string;
+            bankCode: string;
+            bankName?: string | null;
+            /** @example ••••6789 */
+            accountMasked: string;
+            /** @example LUTH FINANCE OFFICE */
+            resolvedName: string;
+            /** @example MATCH */
+            nameMatchStatus: string;
+            verifiedAt: string;
+        };
+        ResolvePayeeDto: {
+            /**
+             * @example BANK_ACCOUNT
+             * @enum {string}
+             */
+            rail: "BANK_ACCOUNT" | "MOBILE_MONEY";
+            /** @example NG */
+            countryCode: string;
+            /** @example NGN */
+            currency: string;
+            /** @example 058 */
+            bankCode: string;
+            /** @example 0123456789 */
+            accountNumber: string;
+        };
+        SignUploadDto: {
+            /**
+             * @example PROOF
+             * @enum {string}
+             */
+            kind: "PROOF" | "INVOICE" | "RECEIPT" | "ID";
+            /** @example image/jpeg */
+            mimeType: string;
+            /** @example 524288 */
+            sizeBytes: number;
+        };
+        SignedUploadResponseDto: {
+            cloudName: string;
+            apiKey: string;
+            timestamp: number;
+            signature: string;
+            folder: string;
+            deliveryType: string;
+        };
+        CreateDocumentDto: {
+            /**
+             * @example PROOF
+             * @enum {string}
+             */
+            kind: "PROOF" | "INVOICE" | "RECEIPT" | "ID";
+            /** @example riveflow/proofs/flw_123/inv_abc */
+            cloudinaryId: string;
+            /** @enum {string} */
+            visibility?: "PUBLIC" | "CONTRIBUTORS" | "REVIEWERS_ONLY";
+            /** @example application/pdf */
+            mimeType?: string;
+            /** @example 420100 */
+            sizeBytes?: number;
+        };
         HealthResponseDto: {
             /**
              * @example ok
@@ -55,6 +666,638 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AuthController_getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfileDto"];
+                };
+            };
+        };
+    };
+    UsersController_getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfileDto"];
+                };
+            };
+        };
+    };
+    UsersController_updateMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfileDto"];
+                };
+            };
+        };
+    };
+    FlowsController_listMine: {
+        parameters: {
+            query?: {
+                status?: "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "UNDER_REVIEW";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"][];
+                };
+            };
+        };
+    };
+    FlowsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFlowDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"];
+                };
+            };
+        };
+    };
+    FlowsController_getOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"];
+                };
+            };
+        };
+    };
+    FlowsController_deleteDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FlowsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFlowDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"];
+                };
+            };
+        };
+    };
+    FlowsController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"];
+                };
+            };
+        };
+    };
+    FlowsController_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"];
+                };
+            };
+        };
+    };
+    FlowsController_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"];
+                };
+            };
+        };
+    };
+    FlowsController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"];
+                };
+            };
+        };
+    };
+    FlowsController_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowResponseDto"];
+                };
+            };
+        };
+    };
+    FlowsController_inviteCollaborator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCollaboratorDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponseDto"][];
+                };
+            };
+        };
+    };
+    MembersController_addOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMemberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponseDto"];
+                };
+            };
+        };
+    };
+    MembersController_parseList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseMemberListDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembersController_validateCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseMemberListDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembersController_commitCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvCommitDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembersController_removeOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembersController_updateOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMemberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponseDto"];
+                };
+            };
+        };
+    };
+    MembersController_rotateToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponseDto"];
+                };
+            };
+        };
+    };
+    PayeesController_listBanks: {
+        parameters: {
+            query?: {
+                countryCode?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayeesController_listMobileMoney: {
+        parameters: {
+            query?: {
+                countryCode?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayeesController_getForFlow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayeeResponseDto"];
+                };
+            };
+        };
+    };
+    PayeesController_resolveAndSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolvePayeeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayeeResponseDto"];
+                };
+            };
+        };
+    };
+    DocumentsController_signUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignUploadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedUploadResponseDto"];
+                };
+            };
+        };
+    };
+    DocumentsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocumentsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDocumentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     HealthController_check: {
         parameters: {
             query?: never;

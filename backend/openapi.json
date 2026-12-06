@@ -1,6 +1,1058 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/auth/me": {
+      "get": {
+        "operationId": "AuthController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/users/me": {
+      "get": {
+        "operationId": "UsersController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/flows": {
+      "post": {
+        "operationId": "FlowsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFlowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      },
+      "get": {
+        "operationId": "FlowsController_listMine",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "ACTIVE",
+                "PAUSED",
+                "CLOSED",
+                "UNDER_REVIEW"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FlowResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}": {
+      "get": {
+        "operationId": "FlowsController_getOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      },
+      "patch": {
+        "operationId": "FlowsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFlowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      },
+      "delete": {
+        "operationId": "FlowsController_deleteDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/publish": {
+      "post": {
+        "operationId": "FlowsController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/pause": {
+      "post": {
+        "operationId": "FlowsController_pause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/resume": {
+      "post": {
+        "operationId": "FlowsController_resume",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/close": {
+      "post": {
+        "operationId": "FlowsController_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/duplicate": {
+      "post": {
+        "operationId": "FlowsController_duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/collaborators": {
+      "post": {
+        "operationId": "FlowsController_inviteCollaborator",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCollaboratorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/members": {
+      "get": {
+        "operationId": "MembersController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      },
+      "post": {
+        "operationId": "MembersController_addOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/flows/{id}/members/parse-list": {
+      "post": {
+        "operationId": "MembersController_parseList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseMemberListDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/flows/{id}/members/csv-validate": {
+      "post": {
+        "operationId": "MembersController_validateCsv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseMemberListDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/flows/{id}/members/csv-commit": {
+      "post": {
+        "operationId": "MembersController_commitCsv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsvCommitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/flows/{id}/members/{memberId}": {
+      "patch": {
+        "operationId": "MembersController_updateOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      },
+      "delete": {
+        "operationId": "MembersController_removeOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/flows/{id}/members/{memberId}/rotate-token": {
+      "post": {
+        "operationId": "MembersController_rotateToken",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/payees/banks": {
+      "get": {
+        "operationId": "PayeesController_listBanks",
+        "parameters": [
+          {
+            "name": "countryCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "NG"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payees"
+        ]
+      }
+    },
+    "/payees/mobile-money": {
+      "get": {
+        "operationId": "PayeesController_listMobileMoney",
+        "parameters": [
+          {
+            "name": "countryCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "GH"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payees"
+        ]
+      }
+    },
+    "/flows/{id}/payee": {
+      "get": {
+        "operationId": "PayeesController_getForFlow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayeeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payees"
+        ]
+      }
+    },
+    "/flows/{id}/payee/resolve": {
+      "post": {
+        "operationId": "PayeesController_resolveAndSave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolvePayeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayeeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payees"
+        ]
+      }
+    },
+    "/flows/{id}/documents/sign-upload": {
+      "post": {
+        "operationId": "DocumentsController_signUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedUploadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/flows/{id}/documents": {
+      "post": {
+        "operationId": "DocumentsController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "documents"
+        ]
+      },
+      "get": {
+        "operationId": "DocumentsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -50,6 +1102,758 @@
       }
     },
     "schemas": {
+      "UserProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "usr_123"
+          },
+          "email": {
+            "type": "string",
+            "example": "rasheed@riveflow.live"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Rasheed Yekini"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://lh3.googleusercontent.com/..."
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+2348012345678"
+          },
+          "kycTier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ],
+            "example": "TIER_0"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ADMIN"
+            ],
+            "example": "USER"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "kycTier",
+          "role"
+        ]
+      },
+      "UpdateMeDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "example": "Rasheed Yekini"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+2348012345678"
+          }
+        }
+      },
+      "CreateFlowDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "POOL",
+              "SPLIT"
+            ],
+            "example": "POOL"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "MEDICAL",
+              "RENT_BILLS",
+              "EVENT",
+              "COMMUNITY",
+              "FAMILY",
+              "GROUP_PURCHASE",
+              "EMERGENCY",
+              "OTHER"
+            ],
+            "example": "FAMILY"
+          },
+          "title": {
+            "type": "string",
+            "example": "End-of-year family reunion"
+          }
+        }
+      },
+      "FlowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "POOL",
+              "SPLIT"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "MEDICAL",
+              "RENT_BILLS",
+              "EVENT",
+              "COMMUNITY",
+              "FAMILY",
+              "GROUP_PURCHASE",
+              "EMERGENCY",
+              "OTHER"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "story": {
+            "type": "string"
+          },
+          "coverImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "galleryUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currency": {
+            "type": "string"
+          },
+          "acceptedPaymentCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "deadlineAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "deadlinePolicy": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "SOFT_REMINDER",
+              "HARD_STOP"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED",
+              "CLOSED",
+              "UNDER_REVIEW"
+            ]
+          },
+          "overTargetPolicy": {
+            "type": "string",
+            "enum": [
+              "KEEP_OPEN",
+              "STOP_AT_TARGET",
+              "STRETCH_GOAL"
+            ]
+          },
+          "minContributionKobo": {
+            "type": "string"
+          },
+          "suggestedAmounts": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "feePayer": {
+            "type": "string",
+            "enum": [
+              "CONTRIBUTOR",
+              "ORGANISER"
+            ]
+          },
+          "ledgerVisibility": {
+            "type": "string",
+            "enum": [
+              "FULL",
+              "NAMES_ONLY",
+              "AMOUNTS_ONLY",
+              "TOTALS_ONLY"
+            ]
+          },
+          "showRoster": {
+            "type": "boolean"
+          },
+          "showMessages": {
+            "type": "boolean"
+          },
+          "payeeKind": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS",
+              "INSTITUTION"
+            ]
+          },
+          "hasPasscode": {
+            "type": "boolean"
+          },
+          "raisedKobo": {
+            "type": "string"
+          },
+          "cashRecordedKobo": {
+            "type": "string"
+          },
+          "releasedKobo": {
+            "type": "string"
+          },
+          "settledAvailableKobo": {
+            "type": "string"
+          },
+          "firstPaymentAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "type",
+          "category",
+          "title",
+          "story",
+          "galleryUrls",
+          "currency",
+          "acceptedPaymentCurrencies",
+          "deadlinePolicy",
+          "status",
+          "overTargetPolicy",
+          "minContributionKobo",
+          "suggestedAmounts",
+          "feePayer",
+          "ledgerVisibility",
+          "showRoster",
+          "showMessages",
+          "payeeKind",
+          "hasPasscode",
+          "raisedKobo",
+          "cashRecordedKobo",
+          "releasedKobo",
+          "settledAvailableKobo",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateFlowDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "POOL",
+              "SPLIT"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "MEDICAL",
+              "RENT_BILLS",
+              "EVENT",
+              "COMMUNITY",
+              "FAMILY",
+              "GROUP_PURCHASE",
+              "EMERGENCY",
+              "OTHER"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "End-of-year family dinner"
+          },
+          "story": {
+            "type": "string",
+            "example": "Bringing everyone together in Lagos this December."
+          },
+          "coverImageUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "/images/i10-cover-family.webp"
+          },
+          "galleryUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "acceptedPaymentCurrencies": {
+            "example": [
+              "NGN",
+              "USD",
+              "GHS",
+              "KES"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetKobo": {
+            "type": "string",
+            "nullable": true,
+            "example": "50000000",
+            "description": "BigInt minor units as base-10 string"
+          },
+          "deadlineAt": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-28T23:59:59.000Z"
+          },
+          "deadlinePolicy": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "SOFT_REMINDER",
+              "HARD_STOP"
+            ]
+          },
+          "overTargetPolicy": {
+            "type": "string",
+            "enum": [
+              "KEEP_OPEN",
+              "STOP_AT_TARGET",
+              "STRETCH_GOAL"
+            ]
+          },
+          "minContributionKobo": {
+            "type": "string",
+            "example": "50000"
+          },
+          "suggestedAmounts": {
+            "example": [
+              200000,
+              500000,
+              1000000
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "feePayer": {
+            "type": "string",
+            "enum": [
+              "CONTRIBUTOR",
+              "ORGANISER"
+            ]
+          },
+          "ledgerVisibility": {
+            "type": "string",
+            "enum": [
+              "FULL",
+              "NAMES_ONLY",
+              "AMOUNTS_ONLY",
+              "TOTALS_ONLY"
+            ]
+          },
+          "showRoster": {
+            "type": "boolean"
+          },
+          "showMessages": {
+            "type": "boolean"
+          },
+          "payeeKind": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS",
+              "INSTITUTION"
+            ]
+          },
+          "passcode": {
+            "type": "string",
+            "nullable": true,
+            "example": "123456",
+            "description": "Optional 6-char passcode (hashed on server)"
+          }
+        }
+      },
+      "InviteCollaboratorDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "amaka@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "CO_ORGANISER",
+              "CO_SIGNER"
+            ],
+            "example": "CO_SIGNER"
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ]
+      },
+      "MemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string",
+            "nullable": true
+          },
+          "expectedCurrency": {
+            "type": "string",
+            "nullable": true
+          },
+          "shareKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidKobo": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OWING",
+              "PARTIAL",
+              "CLEARED",
+              "OVERPAID",
+              "EXCUSED"
+            ]
+          },
+          "personalToken": {
+            "type": "string",
+            "description": "Returned ONLY once upon creation or token rotation"
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "name",
+          "paidKobo",
+          "status"
+        ]
+      },
+      "ParseMemberListDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "Ade 08012345678 5000\nAmina amina@example.com 10000"
+          },
+          "requireShare": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "CsvCommitDto": {
+        "type": "object",
+        "properties": {
+          "importToken": {
+            "type": "string",
+            "example": "imp_8f7a1b2c..."
+          }
+        },
+        "required": [
+          "importToken"
+        ]
+      },
+      "AddMemberDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Chinedu Okafor"
+          },
+          "contact": {
+            "type": "string",
+            "example": "+2348012345678"
+          },
+          "expectedCurrency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "shareKobo": {
+            "type": "string",
+            "nullable": true,
+            "example": "2500000"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateMemberDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Chinedu Okafor"
+          },
+          "shareKobo": {
+            "type": "string",
+            "nullable": true,
+            "example": "3000000"
+          },
+          "excused": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "PayeeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "rail": {
+            "type": "string",
+            "enum": [
+              "BANK_ACCOUNT",
+              "MOBILE_MONEY"
+            ]
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "bankCode": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountMasked": {
+            "type": "string",
+            "example": "••••6789"
+          },
+          "resolvedName": {
+            "type": "string",
+            "example": "LUTH FINANCE OFFICE"
+          },
+          "nameMatchStatus": {
+            "type": "string",
+            "example": "MATCH"
+          },
+          "verifiedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "rail",
+          "countryCode",
+          "currency",
+          "bankCode",
+          "accountMasked",
+          "resolvedName",
+          "nameMatchStatus",
+          "verifiedAt"
+        ]
+      },
+      "ResolvePayeeDto": {
+        "type": "object",
+        "properties": {
+          "rail": {
+            "type": "string",
+            "enum": [
+              "BANK_ACCOUNT",
+              "MOBILE_MONEY"
+            ],
+            "example": "BANK_ACCOUNT"
+          },
+          "countryCode": {
+            "type": "string",
+            "example": "NG"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "bankCode": {
+            "type": "string",
+            "example": "058"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "0123456789"
+          }
+        },
+        "required": [
+          "rail",
+          "countryCode",
+          "currency",
+          "bankCode",
+          "accountNumber"
+        ]
+      },
+      "SignUploadDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PROOF",
+              "INVOICE",
+              "RECEIPT",
+              "ID"
+            ],
+            "example": "PROOF"
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "image/jpeg"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 524288
+          }
+        },
+        "required": [
+          "kind",
+          "mimeType",
+          "sizeBytes"
+        ]
+      },
+      "SignedUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "cloudName": {
+            "type": "string"
+          },
+          "apiKey": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "deliveryType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cloudName",
+          "apiKey",
+          "timestamp",
+          "signature",
+          "folder",
+          "deliveryType"
+        ]
+      },
+      "CreateDocumentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PROOF",
+              "INVOICE",
+              "RECEIPT",
+              "ID"
+            ],
+            "example": "PROOF"
+          },
+          "cloudinaryId": {
+            "type": "string",
+            "example": "riveflow/proofs/flw_123/inv_abc"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "CONTRIBUTORS",
+              "REVIEWERS_ONLY"
+            ]
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "application/pdf"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 420100
+          }
+        },
+        "required": [
+          "kind",
+          "cloudinaryId"
+        ]
+      },
       "HealthResponseDto": {
         "type": "object",
         "properties": {
