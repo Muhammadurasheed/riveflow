@@ -1,0 +1,85 @@
+# ==============================================================================
+# RiveFlow — .gitignore
+# ==============================================================================
+
+# --- Environment Variables & Secrets (NEVER commit real secrets) ---
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.crt
+*firebase-adminsdk*.json
+*service-account*.json
+credentials*.json
+
+# --- Proprietary Blueprints, Product Specs, Prompts & Reference Docs ---
+/RiveFlow — Product, Design & Build Blueprint.md
+/vr_blueprint.pdf
+/DESIGN.md
+/docs/RIVEFLOW_BLUEPRINT.md
+/docs/blueprint/
+/docs/phase-gates/
+/docs/DECISIONS.md
+/docs/KORA_NOTES.md
+/kora_docs/
+/gemini_image_prompts/
+/assets/
+
+# --- Raw / Temporary Media & Scratch Files ---
+*.jfif
+*.gif
+*.pdf
+tmp/
+temp/
+scratch/
+
+# --- Dependencies & Package Managers ---
+node_modules/
+.pnp
+.pnp.js
+.pnpm-store/
+
+# --- Backend (NestJS & Prisma) ---
+/backend/dist/
+/backend/build/
+/backend/prisma/*.db
+/backend/prisma/*.db-journal
+
+# --- Frontend (Next.js) ---
+/frontend/.next/
+/frontend/out/
+/frontend/build/
+next-env.d.ts
+
+# --- Testing, Coverage & Debug Logs ---
+coverage/
+/backend/coverage/
+/frontend/coverage/
+playwright-report/
+test-results/
+*.log
+backendlog.md
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+# --- Hosting / Tooling / OS / IDE ---
+.vercel/
+.firebase/
+.netlify/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~

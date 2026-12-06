@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f8f6f1;
+  --surface: #ffffff;
+  --surface-2: #f1eee7;
+  --ink-950: #0b1a1f;
+  --ink-600: #3e5963;
+  --ink-400: #7c929a;
+  --line: #e3e8ea;
+  --river-700: #0b5d63;
+  --river-500: #14919b;
+  --river-100: #d7f3f2;
+  --sun: #f4a340;
+  --success: #178a5b;
+  --danger: #c93c3c;
+  --shadow-1: 0 2px 8px rgba(11, 93, 99, 0.06);
+  --shadow-2: 0 8px 24px rgba(11, 93, 99, 0.08);
+  --shadow-3: 0 18px 48px rgba(11, 26, 31, 0.12);
+}
+
+.dark {
+  --paper: #071317;
+  --surface: #0e2228;
+  --surface-2: #14303a;
+  --ink-950: #f2f6f7;
+  --ink-600: #a9bdc3;
+  --ink-400: #6f878f;
+  --line: #1d3a45;
+  --river-700: #4cc3c8;
+  --river-500: #2fa9b2;
+  --river-100: #12373b;
+  --sun: #f4b35e;
+  --success: #3dbe8b;
+  --danger: #ef6b6b;
+  --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-3: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink-950: var(--ink-950);
+  --color-ink-600: var(--ink-600);
+  --color-ink-400: var(--ink-400);
+  --color-line: var(--line);
+  --color-river-700: var(--river-700);
+  --color-river-500: var(--river-500);
+  --color-river-100: var(--river-100);
+  --color-sun: var(--sun);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink-950);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Transform & opacity only (DESIGN.md §5) */
+@keyframes rive-wave-drift-a {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes rive-wave-drift-b {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rive-ripple-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.animate-rive-wave-a {
+  animation: rive-wave-drift-a 6s linear infinite;
+}
+
+.animate-rive-wave-b {
+  animation: rive-wave-drift-b 9s linear infinite;
+}
+
+.animate-rive-ripple {
+  animation: rive-ripple-ring 1s cubic-bezier(0.05, 0.7, 0.1, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rive-wave-a,
+  .animate-rive-wave-b,
+  .animate-rive-ripple {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: riveflow-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: PUBLIC_APP_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: KORA_BASE_URL
+        value: https://api.korapay.com
+      - key: KORA_PUBLIC_KEY
+        sync: false
+      - key: KORA_SECRET_KEY
+        sync: false
+      - key: KORA_ENCRYPTION_KEY
+        sync: false
+      - key: KORA_WEBHOOK_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: PAYEE_ENCRYPTION_KEY
+        sync: false
+      - key: RIVE_FEE_PERCENT
+        value: "1.5"
+      - key: RIVE_FEE_CAP_KOBO
+        value: "200000"
