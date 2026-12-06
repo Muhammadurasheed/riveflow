@@ -1,55 +1,81 @@
-import { Injectable, LoggerService } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+
+export interface StructuredLogFields {
+  requestId?: string;
+  flowId?: string;
+  reference?: string;
+  [key: string]: unknown;
+}
 
 @Injectable()
-export class StructuredLoggerService implements LoggerService {
-  log(message: string, context?: unknown): void {
-    this.emit('info', message, context);
+export class StructuredLoggerService {
+  log(event: string, fields: StructuredLogFields = {}): void {
+    this.write('info', event, fields);
   }
 
-  error(message: string, context?: unknown, trace?: string): void {
-    this.emit('error', message, context, trace);
+  warn(event: string, fields: StructuredLogFields = {}): void {
+    this.write('warn', event, fields);
   }
 
-  warn(message: string, context?: unknown): void {
-    this.emit('warn', message, context);
+  error(event: string, fields: StructuredLogFields = {}): void {
+    this.write('error', event, fields);
   }
 
-  debug(message: string, context?: unknown): void {
-    if (process.env.NODE_ENV !== 'production') {
-      this.emit('debug', message, context);
-    }
+  verbose?(message: unknown, context?: string): void {
+    this.write('debug', String(message), { context });
   }
 
-  verbose(message: string, context?: unknown): void {
-    if (process.env.NODE_ENV !== 'production') {
-      this.emit('verbose', message, context);
-    }
+  debug?(message: unknown, context?: string): void {
+    this.write('debug', String(message), { context });
   }
 
-  private emit(
-    level: 'info' | 'error' | 'warn' | 'debug' | 'verbose',
-    event: string,
-    context?: unknown,
-    trace?: string,
-  ): void {
-    const payload: Record<string, unknown> = {
+  private write(level: string, event: string, fields: StructuredLogFields): void {
+    const payload = {
       timestamp: new Date().toISOString(),
       level,
       event,
+      ...fields,
     };
-    if (typeof context === 'string') {
-      payload.context = context;
-    } else if (context && typeof context === 'object') {
-      Object.assign(payload, context);
-    }
-    if (trace) {
-      payload.trace = trace;
-    }
     const line = JSON.stringify(payload);
     if (level === 'error') {
       process.stderr.write(`${line}\n`);
+      void this.forwardSentry(event, fields);
     } else {
       process.stdout.write(`${line}\n`);
+    }
+  }
+
+  /**
+   * Optional lightweight Sentry store API forwarder when SENTRY_DSN is configured
+   * without adding native SDK overhead.
+   */
+  private async forwardSentry(event: string, fields: StructuredLogFields): Promise<void> {
+    const dsn = process.env.SENTRY_DSN?.trim();
+    if (!dsn || dsn.startsWith('https://replace')) return;
+    try {
+      const url = new URL(dsn);
+      const projectId = url.pathname.replace(/\//g, '');
+      const key = url.username;
+      if (!projectId || !key) return;
+      const endpoint = `${url.protocol}//${url.host}/api/${projectId}/store/`;
+      await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Sentry-Auth': `Sentry sentry_version=7, sentry_key=${key}, sentry_client=riveflow-node/1.0`,
+        },
+        body: JSON.stringify({
+          event_id: crypto.randomUUID().replace(/-/g, ''),
+          timestamp: new Date().toISOString(),
+          platform: 'node',
+          level: 'error',
+          message: event,
+          extra: fields,
+        }),
+        signal: AbortSignal.timeout(3_000),
+      });
+    } catch {
+      // never fail primary flow if Sentry is unreachable
     }
   }
 }

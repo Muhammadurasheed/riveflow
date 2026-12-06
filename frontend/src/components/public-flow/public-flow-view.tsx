@@ -36,6 +36,7 @@ import { type SupportedCurrency } from '@/lib/money';
 import { ContributeSheet } from './contribute-sheet';
 import { PaymentTakeover } from './payment-takeover';
 import { PledgeSheet } from './pledge-sheet';
+import { ReportSheet } from './report-sheet';
 
 interface PublicFlowViewProps {
   initialFlow: PublicFlowDto;
@@ -53,6 +54,7 @@ export function PublicFlowView({
   const { flow, mode, refreshFlow } = useFlowStream(initialFlow);
   const [contributeOpen, setContributeOpen] = useState(false);
   const [pledgeOpen, setPledgeOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [payeeInfoOpen, setPayeeInfoOpen] = useState(false);
   const [payoutsOpen, setPayoutsOpen] = useState(false);
   const [storyExpanded, setStoryExpanded] = useState(false);
@@ -484,13 +486,14 @@ export function PublicFlowView({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-ink-400">
           <span>Unlisted Flow (`noindex`) · Ref {flow.slug}</span>
-          <a
-            href={`mailto:rasheed@riveflow.live?subject=${encodeURIComponent(`Report Flow: ${flow.slug}`)}`}
-            className="inline-flex min-h-10 items-center gap-1.5 text-ink-600 hover:text-danger"
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-ink-600 hover:text-danger"
           >
             <Flag className="h-3.5 w-3.5" />
             Report concern
-          </a>
+          </button>
         </div>
       </div>
 
@@ -540,6 +543,15 @@ export function PublicFlowView({
         open={pledgeOpen}
         onOpenChange={setPledgeOpen}
         flow={flow}
+      />
+
+      {/* S23 Report Abuse Sheet */}
+      <ReportSheet
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        flowSlug={flow.slug}
+        flowTitle={flow.title}
+        onFlowFrozen={refreshFlow}
       />
 
       {/* S18 Processing & Rising Vessel Celebration Takeover */}

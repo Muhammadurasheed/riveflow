@@ -916,6 +916,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/flows/{slug}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/overview": {
         parameters: {
             query?: never;
@@ -1987,6 +2003,21 @@ export interface components {
             flyerLink: string;
             captions: components["schemas"]["ShareCaptionDto"][];
             memberCards: components["schemas"]["ShareMemberCardDto"][];
+        };
+        CreateReportDto: {
+            /** @example Suspected impersonation or mismatched recipient */
+            reason: string;
+            /** @example The organiser name on WhatsApp does not match the destination bank payee. */
+            details: string;
+            /** @example concerned@example.com */
+            reporterContact?: string;
+        };
+        CreateReportResponseDto: {
+            reportId: string;
+            recorded: boolean;
+            flowFrozen: boolean;
+            /** @enum {string} */
+            flowStatus: "DRAFT" | "ACTIVE" | "PAUSED" | "CLOSED" | "UNDER_REVIEW";
         };
         AdminPayoutQueueItemDto: {
             id: string;
@@ -3617,6 +3648,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShareKitDto"];
+                };
+            };
+        };
+    };
+    ReportsController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateReportResponseDto"];
                 };
             };
         };

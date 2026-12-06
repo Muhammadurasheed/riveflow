@@ -2587,6 +2587,46 @@
         ]
       }
     },
+    "/public/flows/{slug}/reports": {
+      "post": {
+        "operationId": "ReportsController_submit",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateReportResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/admin/overview": {
       "get": {
         "operationId": "AdminController_getOverview",
@@ -6018,6 +6058,57 @@
           "flyerLink",
           "captions",
           "memberCards"
+        ]
+      },
+      "CreateReportDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Suspected impersonation or mismatched recipient"
+          },
+          "details": {
+            "type": "string",
+            "example": "The organiser name on WhatsApp does not match the destination bank payee."
+          },
+          "reporterContact": {
+            "type": "string",
+            "example": "concerned@example.com"
+          }
+        },
+        "required": [
+          "reason",
+          "details"
+        ]
+      },
+      "CreateReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "string"
+          },
+          "recorded": {
+            "type": "boolean"
+          },
+          "flowFrozen": {
+            "type": "boolean"
+          },
+          "flowStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED",
+              "CLOSED",
+              "UNDER_REVIEW"
+            ]
+          }
+        },
+        "required": [
+          "reportId",
+          "recorded",
+          "flowFrozen",
+          "flowStatus"
         ]
       },
       "AdminPayoutQueueItemDto": {
