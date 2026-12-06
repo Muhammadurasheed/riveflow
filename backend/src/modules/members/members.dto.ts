@@ -100,4 +100,50 @@ export class MemberResponseDto {
 
   @ApiPropertyOptional({ description: 'Returned ONLY once upon creation or token rotation' })
   personalToken?: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  lastNudgedAt?: string | null;
+}
+
+export class NudgeMemberResponseDto {
+  @ApiProperty()
+  memberId!: string;
+
+  @ApiProperty()
+  nudged!: boolean;
+
+  @ApiProperty({ example: 'WHATSAPP_LINK' })
+  channel!: string;
+
+  @ApiProperty()
+  waMeUrl!: string;
+
+  @ApiProperty()
+  nextNudgeAt!: string;
+}
+
+export class BulkNudgeItemDto {
+  @ApiProperty()
+  memberId!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  contact!: string | null;
+
+  @ApiProperty()
+  owingKobo!: string;
+
+  @ApiProperty({ enum: MemberStatus })
+  status!: MemberStatus;
+
+  @ApiProperty()
+  eligible!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  nextNudgeAt!: string | null;
+
+  @ApiProperty()
+  waMeUrl!: string;
 }

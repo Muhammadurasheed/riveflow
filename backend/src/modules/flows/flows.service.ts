@@ -6,19 +6,27 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  ContributionSource,
+  ContributionStatus,
   Flow,
   FlowCategory,
   FlowRole,
   FlowStatus,
   FlowType,
+  PledgeStatus,
   Prisma,
 } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { effectiveVisibility } from '../../common/privacy/effective-visibility';
 import {
   CreateFlowDto,
+  FlowCollaboratorDto,
+  FlowOverviewDto,
   FlowResponseDto,
   InviteCollaboratorDto,
+  OrganiserContributionsPageDto,
+  UpdateCollaboratorRoleDto,
   UpdateFlowDto,
 } from './flows.dto';
 import { generateFlowSlug } from './flows.slug';
@@ -373,6 +381,306 @@ export class FlowsService {
     });
   }
 
+  async listCollaborators(flowId: string): Promise<FlowCollaboratorDto[]> {
+    const rows = await this.prisma.flowCollaborator.findMany({
+      where: { flowId },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((c) => ({
+      id: c.id,
+      flowId: c.flowId,
+      userId: c.userId,
+      inviteEmail: c.inviteEmail,
+      role: c.role,
+      acceptedAt: c.acceptedAt ? c.acceptedAt.toISOString() : null,
+      createdAt: c.createdAt.toISOString(),
+    }));
+  }
+
+  async updateCollaboratorRole(
+    flowId: string,
+    collabId: string,
+    dto: UpdateCollaboratorRoleDto,
+  ): Promise<FlowCollaboratorDto> {
+    if (dto.role === FlowRole.OWNER) {
+      throw new ForbiddenException({
+        code: 'INVALID_ROLE',
+        message: 'Cannot promote collaborator to Owner.',
+      });
+    }
+    const existing = await this.prisma.flowCollaborator.findFirst({
+      where: { id: collabId, flowId },
+    });
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'COLLABORATOR_NOT_FOUND',
+        message: 'Collaborator not found.',
+      });
+    }
+    const updated = await this.prisma.flowCollaborator.update({
+      where: { id: collabId },
+      data: { role: dto.role },
+    });
+    return {
+      id: updated.id,
+      flowId: updated.flowId,
+      userId: updated.userId,
+      inviteEmail: updated.inviteEmail,
+      role: updated.role,
+      acceptedAt: updated.acceptedAt ? updated.acceptedAt.toISOString() : null,
+      createdAt: updated.createdAt.toISOString(),
+    };
+  }
+
+  async removeCollaborator(flowId: string, collabId: string): Promise<{ removed: true }> {
+    const existing = await this.prisma.flowCollaborator.findFirst({
+      where: { id: collabId, flowId },
+    });
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'COLLABORATOR_NOT_FOUND',
+        message: 'Collaborator not found.',
+      });
+    }
+    await this.prisma.flowCollaborator.delete({ where: { id: collabId } });
+    return { removed: true };
+  }
+
+  async getOverview(flowId: string): Promise<FlowOverviewDto> {
+    const flow = await this.prisma.flow.findUnique({
+      where: { id: flowId },
+      include: { payee: true },
+    });
+    if (!flow) {
+      throw new NotFoundException({ code: 'FLOW_NOT_FOUND', message: 'Flow not found.' });
+    }
+
+    const [groupedAttr, pledgeAgg, confirmedCount, cashCount, collaborators] = await Promise.all([
+      this.prisma.contribution.groupBy({
+        by: ['attributionSource'],
+        where: { flowId, status: ContributionStatus.SUCCESS, source: ContributionSource.KORA },
+        _count: { _all: true },
+        _sum: { amountKobo: true },
+      }),
+      this.prisma.pledge.aggregate({
+        where: { flowId, status: PledgeStatus.OPEN },
+        _count: { _all: true },
+        _sum: { amountKobo: true },
+      }),
+      this.prisma.contribution.count({
+        where: { flowId, status: ContributionStatus.SUCCESS },
+      }),
+      this.prisma.contribution.count({
+        where: { flowId, status: ContributionStatus.SUCCESS, source: ContributionSource.CASH_RECORDED },
+      }),
+      this.listCollaborators(flowId),
+    ]);
+
+    const buckets = new Map<string, { count: number; totalKobo: bigint }>([
+      ['wa', { count: 0, totalKobo: 0n }],
+      ['qr', { count: 0, totalKobo: 0n }],
+      ['flyer', { count: 0, totalKobo: 0n }],
+      ['link', { count: 0, totalKobo: 0n }],
+    ]);
+
+    for (const row of groupedAttr) {
+      const key =
+        row.attributionSource && buckets.has(row.attributionSource)
+          ? row.attributionSource
+          : 'link';
+      const prev = buckets.get(key)!;
+      buckets.set(key, {
+        count: prev.count + row._count._all,
+        totalKobo: prev.totalKobo + (row._sum.amountKobo ?? 0n),
+      });
+    }
+
+    const pendingSettlement =
+      flow.raisedKobo > flow.settledAvailableKobo
+        ? flow.raisedKobo - flow.settledAvailableKobo
+        : 0n;
+    const availableToDisburse =
+      flow.settledAvailableKobo > flow.releasedKobo
+        ? flow.settledAvailableKobo - flow.releasedKobo
+        : 0n;
+
+    return {
+      flow: serializeFlow(flow),
+      confirmedCount,
+      pledgedCount: pledgeAgg._count._all,
+      pledgedTotalKobo: (pledgeAgg._sum.amountKobo ?? 0n).toString(),
+      cashCount,
+      pendingSettlementKobo: pendingSettlement.toString(),
+      availableToDisburseKobo: availableToDisburse.toString(),
+      attribution: Array.from(buckets.entries()).map(([source, val]) => ({
+        source,
+        count: val.count,
+        totalKobo: val.totalKobo.toString(),
+      })),
+      collaborators,
+      payee: flow.payee
+        ? {
+            id: flow.payee.id,
+            flowId: flow.payee.flowId,
+            rail: flow.payee.rail,
+            countryCode: flow.payee.countryCode,
+            currency: flow.payee.currency,
+            bankCode: flow.payee.bankCode,
+            bankName: flow.payee.bankName,
+            accountMasked: flow.payee.accountMasked,
+            resolvedName: flow.payee.resolvedName,
+            nameMatchStatus: flow.payee.nameMatchStatus,
+            verifiedAt: flow.payee.verifiedAt.toISOString(),
+          }
+        : null,
+    };
+  }
+
+  async listOrganiserContributions(
+    flowId: string,
+    opts: { cursor?: string; limit?: number; source?: ContributionSource; q?: string },
+  ): Promise<OrganiserContributionsPageDto> {
+    const flow = await this.prisma.flow.findUnique({ where: { id: flowId } });
+    if (!flow) {
+      throw new NotFoundException({ code: 'FLOW_NOT_FOUND', message: 'Flow not found.' });
+    }
+
+    const safeLimit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
+    const search = opts.q?.trim();
+
+    const rows = await this.prisma.contribution.findMany({
+      where: {
+        flowId,
+        status: ContributionStatus.SUCCESS,
+        ...(opts.source ? { source: opts.source } : {}),
+        ...(search
+          ? {
+              OR: [
+                { reference: { contains: search, mode: 'insensitive' } },
+                { receiptCode: { contains: search, mode: 'insensitive' } },
+                // Only match displayName on non-ANON_TO_ALL rows so private names aren't oracle-probed.
+                {
+                  AND: [
+                    { identityMode: { not: 'ANON_TO_ALL' } },
+                    { displayName: { contains: search, mode: 'insensitive' } },
+                  ],
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: safeLimit + 1,
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
+    });
+
+    const hasMore = rows.length > safeLimit;
+    const slice = hasMore ? rows.slice(0, safeLimit) : rows;
+    const nextCursor = hasMore ? slice[slice.length - 1].id : null;
+
+    return {
+      items: slice.map((c) => {
+        const vis = effectiveVisibility(
+          flow,
+          {
+            displayName: c.displayName,
+            contributorEmail: c.contributorEmail,
+            identityMode: c.identityMode,
+            amountHidden: c.amountHidden,
+            amountKobo: c.amountKobo,
+            message: c.message,
+          },
+          'ORGANISER',
+        );
+
+        return {
+          id: c.id,
+          reference: c.reference,
+          receiptCode: c.receiptCode,
+          displayName: vis.displayName,
+          email: vis.email,
+          amountKobo: c.amountKobo.toString(),
+          feeKobo: c.feeKobo.toString(),
+          netKobo: c.netKobo.toString(),
+          paymentCurrency: c.paymentCurrency,
+          source: c.source,
+          status: c.status,
+          settlementStatus: c.settlementStatus,
+          paymentChannel: c.paymentChannel,
+          identityMode: c.identityMode,
+          amountHidden: c.amountHidden,
+          isAnonymous: vis.isAnonymous,
+          message: vis.message,
+          attributionSource: c.attributionSource,
+          amountMismatchFlag: c.amountMismatchFlag,
+          paidAt: c.paidAt ? c.paidAt.toISOString() : null,
+          createdAt: c.createdAt.toISOString(),
+        };
+      }),
+      nextCursor,
+    };
+  }
+
+  async exportContributionsCsv(flowId: string): Promise<string> {
+    const flow = await this.prisma.flow.findUnique({ where: { id: flowId } });
+    if (!flow) {
+      throw new NotFoundException({ code: 'FLOW_NOT_FOUND', message: 'Flow not found.' });
+    }
+
+    const rows = await this.prisma.contribution.findMany({
+      where: { flowId, status: ContributionStatus.SUCCESS },
+      orderBy: { createdAt: 'desc' },
+      take: 2000,
+    });
+
+    const header = [
+      'reference',
+      'receiptCode',
+      'displayName',
+      'email',
+      'amountMinor',
+      'currency',
+      'paymentCurrency',
+      'source',
+      'settlementStatus',
+      'attributionSource',
+      'paidAt',
+    ].join(',');
+
+    const lines = rows.map((c) => {
+      const vis = effectiveVisibility(
+        flow,
+        {
+          displayName: c.displayName,
+          contributorEmail: c.contributorEmail,
+          identityMode: c.identityMode,
+          amountHidden: c.amountHidden,
+          amountKobo: c.amountKobo,
+          message: c.message,
+        },
+        'ORGANISER',
+      );
+
+      return [
+        c.reference,
+        c.receiptCode,
+        vis.displayName,
+        vis.email ?? '',
+        c.amountKobo.toString(),
+        c.currency,
+        c.paymentCurrency,
+        c.source,
+        c.settlementStatus,
+        c.attributionSource ?? 'link',
+        (c.paidAt ?? c.createdAt).toISOString(),
+      ]
+        .map(escapeCsvCell)
+        .join(',');
+    });
+
+    return [header, ...lines].join('\n');
+  }
+
   private async allocateUniqueSlug(title: string): Promise<string> {
     for (let attempt = 0; attempt < 5; attempt++) {
       const candidate = generateFlowSlug(title);
@@ -387,4 +695,13 @@ export class FlowsService {
       clientVersion: '6.19.3',
     });
   }
+}
+
+function escapeCsvCell(raw: string): string {
+  const value = String(raw ?? '');
+  const formulaNeutralized = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  if (/[",\n\r]/.test(formulaNeutralized)) {
+    return `"${formulaNeutralized.replace(/"/g, '""')}"`;
+  }
+  return formulaNeutralized;
 }

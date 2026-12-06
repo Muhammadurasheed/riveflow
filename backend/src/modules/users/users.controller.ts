@@ -1,7 +1,21 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { IsString } from 'class-validator';
 import { AuthenticatedUser, CurrentUser } from '../../common/decorators/auth.decorators';
-import { UpdateMeDto, UserProfileDto, UsersService } from './users.service';
+import { SignedUploadResponseDto } from '../documents/documents.service';
+import {
+  SubmitKycTier2Dto,
+  UpdateMeDto,
+  UserProfileDto,
+  UsersService,
+  VerificationStatusDto,
+} from './users.service';
+
+export class SignKycUploadDto {
+  @ApiProperty({ example: 'image/jpeg' })
+  @IsString()
+  mimeType!: string;
+}
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -22,5 +36,29 @@ export class UsersController {
     @Body() dto: UpdateMeDto,
   ): Promise<UserProfileDto> {
     return this.usersService.updateMe(user.id, dto);
+  }
+
+  @Get('me/verification')
+  @ApiOkResponse({ type: VerificationStatusDto })
+  getVerification(@CurrentUser() user: AuthenticatedUser): Promise<VerificationStatusDto> {
+    return this.usersService.getVerificationStatus(user.id);
+  }
+
+  @Post('me/kyc/sign-upload')
+  @ApiOkResponse({ type: SignedUploadResponseDto })
+  signKycUpload(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SignKycUploadDto,
+  ): SignedUploadResponseDto {
+    return this.usersService.signKycUpload(user.id, dto.mimeType);
+  }
+
+  @Post('me/kyc')
+  @ApiOkResponse({ type: VerificationStatusDto })
+  submitKyc(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SubmitKycTier2Dto,
+  ): Promise<VerificationStatusDto> {
+    return this.usersService.submitKycTier2(user.id, dto);
   }
 }

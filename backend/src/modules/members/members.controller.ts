@@ -14,8 +14,10 @@ import { FlowRoles } from '../../common/decorators/auth.decorators';
 import { FlowRoleGuard } from '../../common/guards/flow-role.guard';
 import {
   AddMemberDto,
+  BulkNudgeItemDto,
   CsvCommitDto,
   MemberResponseDto,
+  NudgeMemberResponseDto,
   ParseMemberListDto,
   UpdateMemberDto,
 } from './members.dto';
@@ -33,6 +35,23 @@ export class MembersController {
   @ApiOkResponse({ type: [MemberResponseDto] })
   list(@Param('id') id: string): Promise<MemberResponseDto[]> {
     return this.membersService.list(id);
+  }
+
+  @Get('nudge-list')
+  @FlowRoles(FlowRole.OWNER, FlowRole.CO_ORGANISER)
+  @ApiOkResponse({ type: [BulkNudgeItemDto] })
+  bulkNudgeList(@Param('id') id: string): Promise<BulkNudgeItemDto[]> {
+    return this.membersService.getBulkNudgeList(id);
+  }
+
+  @Post(':memberId/nudge')
+  @FlowRoles(FlowRole.OWNER, FlowRole.CO_ORGANISER)
+  @ApiOkResponse({ type: NudgeMemberResponseDto })
+  nudgeOne(
+    @Param('id') id: string,
+    @Param('memberId') memberId: string,
+  ): Promise<NudgeMemberResponseDto> {
+    return this.membersService.nudgeMember(id, memberId);
   }
 
   @Post('parse-list')

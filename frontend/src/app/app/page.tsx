@@ -259,7 +259,7 @@ export default function OrganiserHomePage() {
                           href={
                             flow.status === 'DRAFT'
                               ? `/app/new?flowId=${flow.id}`
-                              : `/f/${flow.slug}`
+                              : `/app/f/${flow.id}`
                           }
                           className="truncate text-base font-semibold text-ink-950 hover:text-river-700"
                         >
@@ -346,13 +346,27 @@ export default function OrganiserHomePage() {
                 const target =
                   selectedFlow.status === 'DRAFT'
                     ? `/app/new?flowId=${selectedFlow.id}`
-                    : `/app/new?flowId=${selectedFlow.id}&step=6`;
+                    : `/app/f/${selectedFlow.id}`;
                 setSelectedFlow(null);
                 router.push(target);
               }}
             >
-              {selectedFlow.status === 'DRAFT' ? 'Resume Draft' : 'Edit or Preview Flow'}
+              {selectedFlow.status === 'DRAFT' ? 'Resume Draft' : 'Open Dashboard'}
             </Button>
+
+            {selectedFlow.status !== 'DRAFT' && (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  const slug = selectedFlow.slug;
+                  setSelectedFlow(null);
+                  router.push(`/f/${slug}`);
+                }}
+              >
+                View Public Page
+              </Button>
+            )}
 
             {selectedFlow.status !== 'DRAFT' && (
               <Button

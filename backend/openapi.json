@@ -87,6 +87,219 @@
         ]
       }
     },
+    "/users/me/verification": {
+      "get": {
+        "operationId": "UsersController_getVerification",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/me/kyc/sign-upload": {
+      "post": {
+        "operationId": "UsersController_signKycUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignKycUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedUploadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/me/kyc": {
+      "post": {
+        "operationId": "UsersController_submitKyc",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitKycTier2Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/public/me/magic-link": {
+      "post": {
+        "operationId": "MeController_requestMagicLink",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestMagicLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MagicLinkAckDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public-me"
+        ]
+      }
+    },
+    "/public/me": {
+      "get": {
+        "operationId": "MeController_getHistory",
+        "parameters": [
+          {
+            "name": "token",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-me-token",
+            "required": false,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeHistoryResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public-me"
+        ]
+      }
+    },
+    "/public/me/anonymize": {
+      "post": {
+        "operationId": "MeController_anonymize",
+        "parameters": [
+          {
+            "name": "x-me-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnonymizeMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonymizeMeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public-me"
+        ]
+      }
+    },
     "/flows": {
       "post": {
         "operationId": "FlowsController_create",
@@ -481,6 +694,263 @@
         "tags": [
           "flows"
         ]
+      },
+      "get": {
+        "operationId": "FlowsController_listCollaborators",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FlowCollaboratorDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/collaborators/{collabId}": {
+      "patch": {
+        "operationId": "FlowsController_updateCollaborator",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collabId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCollaboratorRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowCollaboratorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      },
+      "delete": {
+        "operationId": "FlowsController_removeCollaborator",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collabId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/overview": {
+      "get": {
+        "operationId": "FlowsController_getOverview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/contributions": {
+      "get": {
+        "operationId": "FlowsController_listContributions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "KORA",
+                "CASH_RECORDED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganiserContributionsPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/flows/{id}/export.csv": {
+      "get": {
+        "operationId": "FlowsController_exportCsv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "flows"
+        ]
       }
     },
     "/flows/{id}/members": {
@@ -549,6 +1019,87 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MemberResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/flows/{id}/members/nudge-list": {
+      "get": {
+        "operationId": "MembersController_bulkNudgeList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BulkNudgeItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "members"
+        ]
+      }
+    },
+    "/flows/{id}/members/{memberId}/nudge": {
+      "post": {
+        "operationId": "MembersController_nudgeOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NudgeMemberResponseDto"
                 }
               }
             }
@@ -808,6 +1359,830 @@
         ]
       }
     },
+    "/public/flows/{slug}/members/{token}": {
+      "get": {
+        "operationId": "PublicMembersController_getMemberPortal",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMemberPortalDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public-members"
+        ]
+      }
+    },
+    "/public/clearance/{code}": {
+      "get": {
+        "operationId": "PublicMembersController_getClearance",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicClearanceDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public-members"
+        ]
+      }
+    },
+    "/public/flows/{slug}/quote": {
+      "post": {
+        "operationId": "ContributionsController_quoteContribution",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteContributionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteContributionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/public/flows/{slug}/contributions": {
+      "post": {
+        "operationId": "ContributionsController_createContribution",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContributionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateContributionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/public/contributions/{reference}": {
+      "get": {
+        "operationId": "ContributionsController_getPublicStatus",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicContributionStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/public/receipts/{code}/verify": {
+      "get": {
+        "operationId": "ContributionsController_verifyReceipt",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReceiptVerifyDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/public/flows/{slug}": {
+      "get": {
+        "operationId": "ContributionsController_getPublicFlow",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicFlowDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/public/flows/{slug}/stream": {
+      "get": {
+        "operationId": "ContributionsController_streamPublicFlow",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/flows/{id}/cash": {
+      "post": {
+        "operationId": "ContributionsController_recordCash",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCashDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordCashResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/flows/{id}/cash/{contributionId}/reverse": {
+      "post": {
+        "operationId": "ContributionsController_reverseCash",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contributionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseCashDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReverseCashResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/public/flows/{slug}/pledges": {
+      "post": {
+        "operationId": "ContributionsController_createPublicPledge",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePledgeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PledgeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/flows/{id}/pledges": {
+      "get": {
+        "operationId": "ContributionsController_listFlowPledges",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PledgeResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/flows/{id}/pledges/{pledgeId}": {
+      "patch": {
+        "operationId": "ContributionsController_updatePledgeStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pledgeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePledgeStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PledgeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/flows/{id}/ledger": {
+      "get": {
+        "operationId": "LedgerController_listEntries",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 50,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LedgerEntryResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ledger"
+        ]
+      }
+    },
+    "/webhooks/kora": {
+      "post": {
+        "operationId": "WebhooksController_handleKora",
+        "parameters": [
+          {
+            "name": "x-korapay-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KoraWebhookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KoraWebhookAckDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/flows/{id}/payouts": {
+      "get": {
+        "operationId": "PayoutsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowPayoutsOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payouts"
+        ]
+      },
+      "post": {
+        "operationId": "PayoutsController_request",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPayoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutRequestResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payouts"
+        ]
+      }
+    },
+    "/flows/{id}/payouts/{payoutId}/cosign": {
+      "post": {
+        "operationId": "PayoutsController_cosign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutRequestResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payouts"
+        ]
+      }
+    },
+    "/flows/{id}/payouts/{payoutId}/execute": {
+      "post": {
+        "operationId": "PayoutsController_execute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutePayoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutRequestResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payouts"
+        ]
+      }
+    },
+    "/flows/{id}/payouts/{payoutId}/recover": {
+      "post": {
+        "operationId": "PayoutsController_recover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryRunResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "payouts"
+        ]
+      }
+    },
+    "/public/payouts/{id}/verify": {
+      "get": {
+        "operationId": "PayoutsController_verifyPublic",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPayoutVerifyDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payouts"
+        ]
+      }
+    },
     "/payees/banks": {
       "get": {
         "operationId": "PayeesController_listBanks",
@@ -944,6 +2319,130 @@
         ]
       }
     },
+    "/flows/{id}/updates": {
+      "get": {
+        "operationId": "UpdatesController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FlowUpdateResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "updates"
+        ]
+      },
+      "post": {
+        "operationId": "UpdatesController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFlowUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowUpdateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "updates"
+        ]
+      }
+    },
+    "/flows/{id}/updates/{updateId}": {
+      "delete": {
+        "operationId": "UpdatesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowUpdateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "updates"
+        ]
+      }
+    },
     "/flows/{id}/documents/sign-upload": {
       "post": {
         "operationId": "DocumentsController_signUpload",
@@ -1050,6 +2549,301 @@
         ],
         "tags": [
           "documents"
+        ]
+      }
+    },
+    "/flows/{id}/share-kit": {
+      "get": {
+        "operationId": "SharesController_getShareKit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareKitDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "shares"
+        ]
+      }
+    },
+    "/admin/overview": {
+      "get": {
+        "operationId": "AdminController_getOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/payouts/{payoutId}/approve": {
+      "post": {
+        "operationId": "AdminController_approvePayout",
+        "parameters": [
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminApprovePayoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/payouts/{payoutId}/reject": {
+      "post": {
+        "operationId": "AdminController_rejectPayout",
+        "parameters": [
+          {
+            "name": "payoutId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRejectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/users/{userId}/kyc": {
+      "post": {
+        "operationId": "AdminController_decideKyc",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminKycDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/flows/{flowId}/freeze": {
+      "post": {
+        "operationId": "AdminController_freezeFlow",
+        "parameters": [
+          {
+            "name": "flowId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/flows/{flowId}/unfreeze": {
+      "post": {
+        "operationId": "AdminController_unfreezeFlow",
+        "parameters": [
+          {
+            "name": "flowId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/reports/{reportId}/resolve": {
+      "post": {
+        "operationId": "AdminController_resolveReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminResolveReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/recovery/run": {
+      "post": {
+        "operationId": "AdminController_runRecovery",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryRunResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -1165,6 +2959,253 @@
             "example": "+2348012345678"
           }
         }
+      },
+      "VerificationStatusDto": {
+        "type": "object",
+        "properties": {
+          "kycTier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ]
+          },
+          "singlePayoutCapKobo": {
+            "type": "string",
+            "example": "200000000"
+          },
+          "latestSubmissionStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "latestSubmittedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kycTier",
+          "singlePayoutCapKobo"
+        ]
+      },
+      "SignKycUploadDto": {
+        "type": "object",
+        "properties": {
+          "mimeType": {
+            "type": "string",
+            "example": "image/jpeg"
+          }
+        },
+        "required": [
+          "mimeType"
+        ]
+      },
+      "SignedUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "cloudName": {
+            "type": "string"
+          },
+          "apiKey": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "deliveryType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cloudName",
+          "apiKey",
+          "timestamp",
+          "signature",
+          "folder",
+          "deliveryType"
+        ]
+      },
+      "SubmitKycTier2Dto": {
+        "type": "object",
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "NIN",
+              "PASSPORT",
+              "DRIVERS_LICENSE",
+              "CAC"
+            ],
+            "example": "NIN"
+          },
+          "cloudinaryId": {
+            "type": "string",
+            "example": "riveflow/kyc/usr_123/nin_front"
+          },
+          "organisationName": {
+            "type": "string",
+            "example": "LUTH Support Committee"
+          },
+          "idLast4": {
+            "type": "string",
+            "example": "7890"
+          }
+        },
+        "required": [
+          "documentType",
+          "cloudinaryId"
+        ]
+      },
+      "RequestMagicLinkDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "tunde@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "MagicLinkAckDto": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "sent"
+        ]
+      },
+      "MeContributionItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "receiptCode": {
+            "type": "string"
+          },
+          "flowTitle": {
+            "type": "string"
+          },
+          "flowSlug": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "paymentCurrency": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "KORA",
+              "CASH_RECORDED"
+            ]
+          },
+          "identityMode": {
+            "type": "string",
+            "enum": [
+              "PUBLIC_NAME",
+              "FIRST_NAME",
+              "ANON_TO_PUBLIC",
+              "ANON_TO_ALL"
+            ]
+          },
+          "amountHidden": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "receiptCode",
+          "flowTitle",
+          "flowSlug",
+          "currency",
+          "paymentCurrency",
+          "amountKobo",
+          "source",
+          "identityMode",
+          "amountHidden",
+          "paidAt"
+        ]
+      },
+      "MeHistoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeContributionItemDto"
+            }
+          }
+        },
+        "required": [
+          "email",
+          "count",
+          "items"
+        ]
+      },
+      "AnonymizeMeDto": {
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string",
+            "example": "DELETE_MY_DATA"
+          }
+        },
+        "required": [
+          "confirmation"
+        ]
+      },
+      "AnonymizeMeResponseDto": {
+        "type": "object",
+        "properties": {
+          "anonymized": {
+            "type": "boolean",
+            "example": true
+          },
+          "recordsUpdated": {
+            "type": "number",
+            "example": 4
+          }
+        },
+        "required": [
+          "anonymized",
+          "recordsUpdated"
+        ]
       },
       "CreateFlowDto": {
         "type": "object",
@@ -1541,6 +3582,332 @@
           "role"
         ]
       },
+      "FlowCollaboratorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "nullable": true
+          },
+          "inviteEmail": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "CO_ORGANISER",
+              "CO_SIGNER"
+            ]
+          },
+          "acceptedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "inviteEmail",
+          "role",
+          "createdAt"
+        ]
+      },
+      "UpdateCollaboratorRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "CO_ORGANISER",
+              "CO_SIGNER"
+            ],
+            "example": "CO_ORGANISER"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "FlowAttributionStatDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "example": "wa"
+          },
+          "count": {
+            "type": "number",
+            "example": 12
+          },
+          "totalKobo": {
+            "type": "string",
+            "example": "2400000"
+          }
+        },
+        "required": [
+          "source",
+          "count",
+          "totalKobo"
+        ]
+      },
+      "PayeeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "rail": {
+            "type": "string",
+            "enum": [
+              "BANK_ACCOUNT",
+              "MOBILE_MONEY"
+            ]
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "bankCode": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountMasked": {
+            "type": "string",
+            "example": "••••6789"
+          },
+          "resolvedName": {
+            "type": "string",
+            "example": "LUTH FINANCE OFFICE"
+          },
+          "nameMatchStatus": {
+            "type": "string",
+            "example": "MATCH"
+          },
+          "verifiedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "rail",
+          "countryCode",
+          "currency",
+          "bankCode",
+          "accountMasked",
+          "resolvedName",
+          "nameMatchStatus",
+          "verifiedAt"
+        ]
+      },
+      "FlowOverviewDto": {
+        "type": "object",
+        "properties": {
+          "flow": {
+            "$ref": "#/components/schemas/FlowResponseDto"
+          },
+          "confirmedCount": {
+            "type": "number"
+          },
+          "pledgedCount": {
+            "type": "number"
+          },
+          "pledgedTotalKobo": {
+            "type": "string"
+          },
+          "cashCount": {
+            "type": "number"
+          },
+          "pendingSettlementKobo": {
+            "type": "string"
+          },
+          "availableToDisburseKobo": {
+            "type": "string"
+          },
+          "attribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowAttributionStatDto"
+            }
+          },
+          "collaborators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowCollaboratorDto"
+            }
+          },
+          "payee": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayeeResponseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "flow",
+          "confirmedCount",
+          "pledgedCount",
+          "pledgedTotalKobo",
+          "cashCount",
+          "pendingSettlementKobo",
+          "availableToDisburseKobo",
+          "attribution",
+          "collaborators"
+        ]
+      },
+      "OrganiserContributionItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "receiptCode": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "feeKobo": {
+            "type": "string"
+          },
+          "netKobo": {
+            "type": "string"
+          },
+          "paymentCurrency": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "KORA",
+              "CASH_RECORDED"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INITIATED",
+              "PENDING",
+              "SUCCESS",
+              "FAILED",
+              "ABANDONED",
+              "REFUNDED",
+              "DISPUTED"
+            ]
+          },
+          "settlementStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING_SETTLEMENT",
+              "SETTLED"
+            ]
+          },
+          "paymentChannel": {
+            "type": "string",
+            "nullable": true
+          },
+          "identityMode": {
+            "type": "string",
+            "enum": [
+              "PUBLIC_NAME",
+              "FIRST_NAME",
+              "ANON_TO_PUBLIC",
+              "ANON_TO_ALL"
+            ]
+          },
+          "amountHidden": {
+            "type": "boolean"
+          },
+          "isAnonymous": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "attributionSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountMismatchFlag": {
+            "type": "boolean"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "receiptCode",
+          "displayName",
+          "amountKobo",
+          "feeKobo",
+          "netKobo",
+          "paymentCurrency",
+          "source",
+          "status",
+          "settlementStatus",
+          "identityMode",
+          "amountHidden",
+          "isAnonymous",
+          "amountMismatchFlag",
+          "createdAt"
+        ]
+      },
+      "OrganiserContributionsPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganiserContributionItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "MemberResponseDto": {
         "type": "object",
         "properties": {
@@ -1581,6 +3948,10 @@
           "personalToken": {
             "type": "string",
             "description": "Returned ONLY once upon creation or token rotation"
+          },
+          "lastNudgedAt": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -1589,6 +3960,80 @@
           "name",
           "paidKobo",
           "status"
+        ]
+      },
+      "BulkNudgeItemDto": {
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string",
+            "nullable": true
+          },
+          "owingKobo": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OWING",
+              "PARTIAL",
+              "CLEARED",
+              "OVERPAID",
+              "EXCUSED"
+            ]
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "nextNudgeAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "waMeUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "memberId",
+          "name",
+          "owingKobo",
+          "status",
+          "eligible",
+          "waMeUrl"
+        ]
+      },
+      "NudgeMemberResponseDto": {
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "type": "string"
+          },
+          "nudged": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string",
+            "example": "WHATSAPP_LINK"
+          },
+          "waMeUrl": {
+            "type": "string"
+          },
+          "nextNudgeAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "memberId",
+          "nudged",
+          "channel",
+          "waMeUrl",
+          "nextNudgeAt"
         ]
       },
       "ParseMemberListDto": {
@@ -1662,7 +4107,1133 @@
           }
         }
       },
-      "PayeeResponseDto": {
+      "PublicMemberTimelineItemDto": {
+        "type": "object",
+        "properties": {
+          "contributionId": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "receiptCode": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONTRIBUTION",
+              "CASH_RECORDED",
+              "PAYOUT",
+              "PAYOUT_REVERSAL",
+              "REFUND",
+              "FEE",
+              "ADJUSTMENT"
+            ]
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contributionId",
+          "reference",
+          "receiptCode",
+          "kind",
+          "amountKobo",
+          "paidAt"
+        ]
+      },
+      "PublicMemberPortalDto": {
+        "type": "object",
+        "properties": {
+          "flowId": {
+            "type": "string"
+          },
+          "flowSlug": {
+            "type": "string"
+          },
+          "flowTitle": {
+            "type": "string"
+          },
+          "flowType": {
+            "type": "string",
+            "enum": [
+              "POOL",
+              "SPLIT"
+            ]
+          },
+          "flowStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED",
+              "CLOSED",
+              "UNDER_REVIEW"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "acceptedPaymentCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deadlineAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "payeeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "payeeMasked": {
+            "type": "string",
+            "nullable": true
+          },
+          "memberId": {
+            "type": "string"
+          },
+          "memberName": {
+            "type": "string"
+          },
+          "shareKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidKobo": {
+            "type": "string"
+          },
+          "remainingKobo": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OWING",
+              "PARTIAL",
+              "CLEARED",
+              "OVERPAID",
+              "EXCUSED"
+            ]
+          },
+          "clearanceCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMemberTimelineItemDto"
+            }
+          }
+        },
+        "required": [
+          "flowId",
+          "flowSlug",
+          "flowTitle",
+          "flowType",
+          "flowStatus",
+          "currency",
+          "acceptedPaymentCurrencies",
+          "memberId",
+          "memberName",
+          "paidKobo",
+          "remainingKobo",
+          "status",
+          "timeline"
+        ]
+      },
+      "PublicClearanceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "memberName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OWING",
+              "PARTIAL",
+              "CLEARED",
+              "OVERPAID",
+              "EXCUSED"
+            ]
+          },
+          "flowTitle": {
+            "type": "string"
+          },
+          "flowSlug": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "shareKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidKobo": {
+            "type": "string"
+          },
+          "organiserName": {
+            "type": "string"
+          },
+          "payeeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "payeeMasked": {
+            "type": "string",
+            "nullable": true
+          },
+          "clearedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "memberName",
+          "status",
+          "flowTitle",
+          "flowSlug",
+          "currency",
+          "paidKobo",
+          "organiserName",
+          "clearedAt"
+        ]
+      },
+      "QuoteContributionDto": {
+        "type": "object",
+        "properties": {
+          "amountKobo": {
+            "type": "string",
+            "example": "1000000",
+            "description": "Contribution amount toward Flow in target minor units"
+          },
+          "paymentCurrency": {
+            "type": "string",
+            "example": "NGN"
+          }
+        },
+        "required": [
+          "amountKobo",
+          "paymentCurrency"
+        ]
+      },
+      "QuoteContributionResponseDto": {
+        "type": "object",
+        "properties": {
+          "flowCurrency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "paymentCurrency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "flowAmountMinor": {
+            "type": "string",
+            "example": "1000000"
+          },
+          "koraFeeMinor": {
+            "type": "string",
+            "example": "15000"
+          },
+          "riveFeeMinor": {
+            "type": "string",
+            "example": "15000"
+          },
+          "totalFeeMinor": {
+            "type": "string",
+            "example": "30000"
+          },
+          "contributorPaysMinor": {
+            "type": "string",
+            "example": "1030000"
+          },
+          "organiserReceivesMinor": {
+            "type": "string",
+            "example": "1000000"
+          },
+          "chargeAmountSourceMinor": {
+            "type": "string",
+            "example": "652"
+          },
+          "chargeCurrency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "fxRate": {
+            "type": "string",
+            "example": "1580"
+          },
+          "fxIsIndicative": {
+            "type": "boolean",
+            "example": true
+          },
+          "dccSupported": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "flowCurrency",
+          "paymentCurrency",
+          "flowAmountMinor",
+          "koraFeeMinor",
+          "riveFeeMinor",
+          "totalFeeMinor",
+          "contributorPaysMinor",
+          "organiserReceivesMinor",
+          "chargeAmountSourceMinor",
+          "chargeCurrency",
+          "fxRate",
+          "fxIsIndicative",
+          "dccSupported"
+        ]
+      },
+      "CreateContributionDto": {
+        "type": "object",
+        "properties": {
+          "amountKobo": {
+            "type": "string",
+            "example": "1000000",
+            "description": "Base contribution amount in Flow target minor units"
+          },
+          "paymentCurrency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "contributorEmail": {
+            "type": "string",
+            "example": "tunde@example.com"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Tunde Adeyemi"
+          },
+          "identityMode": {
+            "type": "string",
+            "enum": [
+              "PUBLIC_NAME",
+              "FIRST_NAME",
+              "ANON_TO_PUBLIC",
+              "ANON_TO_ALL"
+            ],
+            "example": "PUBLIC_NAME"
+          },
+          "amountHidden": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "Wishing the family the very best!"
+          },
+          "passcode": {
+            "type": "string",
+            "example": "1234"
+          },
+          "memberToken": {
+            "type": "string",
+            "description": "Personal member token from /f/[slug]/m/[token]"
+          },
+          "attributionSource": {
+            "type": "string",
+            "enum": [
+              "wa",
+              "qr",
+              "flyer",
+              "link"
+            ],
+            "example": "wa"
+          },
+          "redirectUrl": {
+            "type": "string",
+            "example": "https://riveflow.live/f/party-dec-7f3a9b2c/receipt"
+          }
+        },
+        "required": [
+          "amountKobo",
+          "contributorEmail",
+          "displayName",
+          "identityMode"
+        ]
+      },
+      "KoraCustomerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Tunde Adeyemi"
+          },
+          "email": {
+            "type": "string",
+            "example": "tunde@example.com"
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ]
+      },
+      "KoraPublicInitConfigDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "paymentCurrency": {
+            "type": "string"
+          },
+          "settlementCurrency": {
+            "type": "string"
+          },
+          "merchantBearsCost": {
+            "type": "boolean"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "narration": {
+            "type": "string"
+          },
+          "redirectUrl": {
+            "type": "string"
+          },
+          "notificationUrl": {
+            "type": "string"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/KoraCustomerDto"
+          }
+        },
+        "required": [
+          "key",
+          "reference",
+          "amount",
+          "currency",
+          "merchantBearsCost",
+          "channels",
+          "narration",
+          "redirectUrl",
+          "notificationUrl",
+          "customer"
+        ]
+      },
+      "CreateContributionResponseDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "RF-7F3A9B2C1D"
+          },
+          "receiptCode": {
+            "type": "string",
+            "example": "RVR-A1B2C3D4"
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "example": "https://checkout.korapay.com/pay/..."
+          },
+          "publicConfig": {
+            "$ref": "#/components/schemas/KoraPublicInitConfigDto"
+          },
+          "pricing": {
+            "$ref": "#/components/schemas/QuoteContributionResponseDto"
+          }
+        },
+        "required": [
+          "reference",
+          "receiptCode",
+          "checkoutUrl",
+          "publicConfig",
+          "pricing"
+        ]
+      },
+      "PublicContributionStatusDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "example": "RF-7F3A9B2C1D"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INITIATED",
+              "PENDING",
+              "SUCCESS",
+              "FAILED",
+              "ABANDONED",
+              "REFUNDED",
+              "DISPUTED"
+            ]
+          },
+          "settlementStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING_SETTLEMENT",
+              "SETTLED"
+            ]
+          },
+          "amountKobo": {
+            "type": "string",
+            "example": "1000000"
+          },
+          "currency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "paymentCurrency": {
+            "type": "string",
+            "example": "NGN"
+          },
+          "receiptCode": {
+            "type": "string",
+            "example": "RVR-A1B2C3D4"
+          },
+          "flowSlug": {
+            "type": "string",
+            "example": "party-dec-7f3a9b2c"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "reference",
+          "status",
+          "settlementStatus",
+          "amountKobo",
+          "currency",
+          "paymentCurrency",
+          "receiptCode",
+          "flowSlug"
+        ]
+      },
+      "PublicReceiptVerifyDto": {
+        "type": "object",
+        "properties": {
+          "receiptCode": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INITIATED",
+              "PENDING",
+              "SUCCESS",
+              "FAILED",
+              "ABANDONED",
+              "REFUNDED",
+              "DISPUTED"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "KORA",
+              "CASH_RECORDED"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "paymentCurrency": {
+            "type": "string"
+          },
+          "paymentChannel": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "isAnonymous": {
+            "type": "boolean"
+          },
+          "amountHidden": {
+            "type": "boolean"
+          },
+          "flowTitle": {
+            "type": "string"
+          },
+          "flowSlug": {
+            "type": "string"
+          },
+          "payeeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "payeeMasked": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "receiptCode",
+          "reference",
+          "status",
+          "source",
+          "currency",
+          "paymentCurrency",
+          "displayName",
+          "isAnonymous",
+          "amountHidden",
+          "flowTitle",
+          "flowSlug"
+        ]
+      },
+      "PublicFlowOwnerDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "example": "Rasheed Yekini"
+          },
+          "kycTier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ]
+          }
+        },
+        "required": [
+          "displayName",
+          "kycTier"
+        ]
+      },
+      "PublicPayeeSummaryDto": {
+        "type": "object",
+        "properties": {
+          "rail": {
+            "type": "string",
+            "enum": [
+              "BANK_ACCOUNT",
+              "MOBILE_MONEY"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountMasked": {
+            "type": "string"
+          },
+          "resolvedName": {
+            "type": "string"
+          },
+          "nameMatchStatus": {
+            "type": "string"
+          },
+          "verifiedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rail",
+          "currency",
+          "accountMasked",
+          "resolvedName",
+          "nameMatchStatus",
+          "verifiedAt"
+        ]
+      },
+      "PublicFeedContributionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "receiptCode": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "isAnonymous": {
+            "type": "boolean"
+          },
+          "amountHidden": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "KORA",
+              "CASH_RECORDED"
+            ]
+          },
+          "paidAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "receiptCode",
+          "displayName",
+          "isAnonymous",
+          "amountHidden",
+          "source",
+          "paidAt"
+        ]
+      },
+      "PublicFlowUpdateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "imageUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isSystem": {
+            "type": "boolean"
+          },
+          "isDeleted": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "imageUrls",
+          "isSystem",
+          "isDeleted",
+          "createdAt"
+        ]
+      },
+      "PublicPayoutItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "amountKobo",
+          "purpose"
+        ]
+      },
+      "PublicRosterItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OWING",
+              "PARTIAL",
+              "CLEARED",
+              "OVERPAID",
+              "EXCUSED"
+            ]
+          },
+          "shareKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidKobo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "paidKobo"
+        ]
+      },
+      "PublicFlowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "POOL",
+              "SPLIT"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "MEDICAL",
+              "RENT_BILLS",
+              "EVENT",
+              "COMMUNITY",
+              "FAMILY",
+              "GROUP_PURCHASE",
+              "EMERGENCY",
+              "OTHER"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "story": {
+            "type": "string"
+          },
+          "coverImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "galleryUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currency": {
+            "type": "string"
+          },
+          "acceptedPaymentCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "deadlineAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "deadlinePolicy": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "SOFT_REMINDER",
+              "HARD_STOP"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED",
+              "CLOSED",
+              "UNDER_REVIEW"
+            ]
+          },
+          "overTargetPolicy": {
+            "type": "string",
+            "enum": [
+              "KEEP_OPEN",
+              "STOP_AT_TARGET",
+              "STRETCH_GOAL"
+            ]
+          },
+          "minContributionKobo": {
+            "type": "string"
+          },
+          "suggestedAmounts": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "feePayer": {
+            "type": "string",
+            "enum": [
+              "CONTRIBUTOR",
+              "ORGANISER"
+            ]
+          },
+          "ledgerVisibility": {
+            "type": "string",
+            "enum": [
+              "FULL",
+              "NAMES_ONLY",
+              "AMOUNTS_ONLY",
+              "TOTALS_ONLY"
+            ]
+          },
+          "showRoster": {
+            "type": "boolean"
+          },
+          "showMessages": {
+            "type": "boolean"
+          },
+          "payeeKind": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS",
+              "INSTITUTION"
+            ]
+          },
+          "hasPasscode": {
+            "type": "boolean"
+          },
+          "raisedKobo": {
+            "type": "string"
+          },
+          "cashRecordedKobo": {
+            "type": "string"
+          },
+          "releasedKobo": {
+            "type": "string"
+          },
+          "contributorCount": {
+            "type": "number"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/PublicFlowOwnerDto"
+          },
+          "payee": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicPayeeSummaryDto"
+              }
+            ]
+          },
+          "contributions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFeedContributionDto"
+            }
+          },
+          "updates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFlowUpdateDto"
+            }
+          },
+          "payouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPayoutItemDto"
+            }
+          },
+          "roster": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicRosterItemDto"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "type",
+          "category",
+          "title",
+          "story",
+          "galleryUrls",
+          "currency",
+          "acceptedPaymentCurrencies",
+          "deadlinePolicy",
+          "status",
+          "overTargetPolicy",
+          "minContributionKobo",
+          "suggestedAmounts",
+          "feePayer",
+          "ledgerVisibility",
+          "showRoster",
+          "showMessages",
+          "payeeKind",
+          "hasPasscode",
+          "raisedKobo",
+          "cashRecordedKobo",
+          "releasedKobo",
+          "contributorCount",
+          "owner",
+          "contributions",
+          "updates",
+          "payouts",
+          "roster",
+          "createdAt"
+        ]
+      },
+      "RecordCashDto": {
+        "type": "object",
+        "properties": {
+          "amountKobo": {
+            "type": "string",
+            "example": "500000",
+            "description": "Cash amount in minor units (base-10 string)"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "Uncle Wale (Cash at venue)"
+          },
+          "note": {
+            "type": "string",
+            "example": "Handed over after Sunday meeting"
+          },
+          "flowMemberId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "amountKobo",
+          "displayName"
+        ]
+      },
+      "RecordCashResponseDto": {
+        "type": "object",
+        "properties": {
+          "contributionId": {
+            "type": "string"
+          },
+          "receiptCode": {
+            "type": "string",
+            "example": "RVR-A1B2C3D4"
+          },
+          "cashRecordedKobo": {
+            "type": "string",
+            "example": "500000"
+          }
+        },
+        "required": [
+          "contributionId",
+          "receiptCode",
+          "cashRecordedKobo"
+        ]
+      },
+      "ReverseCashDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Entered ₦50,000 instead of ₦5,000 by mistake"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ReverseCashResponseDto": {
+        "type": "object",
+        "properties": {
+          "reversed": {
+            "type": "boolean",
+            "example": true
+          },
+          "cashRecordedKobo": {
+            "type": "string",
+            "example": "0"
+          }
+        },
+        "required": [
+          "reversed",
+          "cashRecordedKobo"
+        ]
+      },
+      "CreatePledgeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Kemi Adeleke"
+          },
+          "contact": {
+            "type": "string",
+            "example": "kemi@example.com"
+          },
+          "amountKobo": {
+            "type": "string",
+            "example": "1500000",
+            "description": "Promised amount in minor units (base-10 string)"
+          },
+          "promisedFor": {
+            "type": "string",
+            "example": "2026-12-20T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "name",
+          "contact",
+          "amountKobo",
+          "promisedFor"
+        ]
+      },
+      "PledgeResponseDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -1671,53 +5242,456 @@
           "flowId": {
             "type": "string"
           },
-          "rail": {
+          "name": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "promisedFor": {
+            "type": "string"
+          },
+          "status": {
             "type": "string",
             "enum": [
-              "BANK_ACCOUNT",
-              "MOBILE_MONEY"
+              "OPEN",
+              "FULFILLED",
+              "LAPSED"
             ]
           },
-          "countryCode": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "bankCode": {
-            "type": "string"
-          },
-          "bankName": {
-            "type": "string",
-            "nullable": true
-          },
-          "accountMasked": {
-            "type": "string",
-            "example": "••••6789"
-          },
-          "resolvedName": {
-            "type": "string",
-            "example": "LUTH FINANCE OFFICE"
-          },
-          "nameMatchStatus": {
-            "type": "string",
-            "example": "MATCH"
-          },
-          "verifiedAt": {
+          "createdAt": {
             "type": "string"
           }
         },
         "required": [
           "id",
           "flowId",
-          "rail",
-          "countryCode",
+          "name",
+          "contact",
+          "amountKobo",
+          "promisedFor",
+          "status",
+          "createdAt"
+        ]
+      },
+      "UpdatePledgeStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "FULFILLED",
+              "LAPSED"
+            ],
+            "example": "FULFILLED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "LedgerEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "contributionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "payoutId": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CREDIT",
+              "DEBIT"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONTRIBUTION",
+              "CASH_RECORDED",
+              "PAYOUT",
+              "PAYOUT_REVERSAL",
+              "REFUND",
+              "FEE",
+              "ADJUSTMENT"
+            ]
+          },
+          "amountKobo": {
+            "type": "string",
+            "example": "500000"
+          },
+          "balanceAfterKobo": {
+            "type": "string",
+            "example": "1500000"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "type",
+          "kind",
+          "amountKobo",
+          "balanceAfterKobo",
+          "createdAt"
+        ]
+      },
+      "KoraWebhookDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "example": "charge.success"
+          },
+          "data": {
+            "type": "object",
+            "example": {
+              "reference": "RF-7F3A9B2C1D",
+              "payment_reference": "RF-7F3A9B2C1D",
+              "currency": "NGN",
+              "amount": 10000,
+              "fee": 150,
+              "status": "success",
+              "payment_method": "bank_transfer"
+            }
+          }
+        },
+        "required": [
+          "event",
+          "data"
+        ]
+      },
+      "KoraWebhookAckDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "example": true
+          },
+          "duplicate": {
+            "type": "boolean",
+            "example": false
+          },
+          "event": {
+            "type": "string",
+            "example": "charge.success"
+          }
+        },
+        "required": [
+          "received"
+        ]
+      },
+      "PayoutRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "payeeId": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "feeKobo": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "proofDocumentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "UNDER_REVIEW",
+              "AWAITING_COSIGN",
+              "APPROVED",
+              "PROCESSING",
+              "PAID",
+              "FAILED",
+              "REJECTED",
+              "CANCELED"
+            ]
+          },
+          "sagaState": {
+            "type": "string",
+            "enum": [
+              "INITIATED",
+              "TRANSFER_CONFIRMED",
+              "LEDGER_UPDATED",
+              "COMPLETED",
+              "COMPENSATING",
+              "COMPENSATED"
+            ],
+            "nullable": true
+          },
+          "koraPayoutRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "requestedById": {
+            "type": "string"
+          },
+          "approvedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "cosignedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "payeeId",
+          "amountKobo",
+          "feeKobo",
+          "purpose",
+          "proofDocumentIds",
+          "status",
+          "idempotencyKey",
+          "requestedById",
+          "createdAt"
+        ]
+      },
+      "FlowPayoutsOverviewDto": {
+        "type": "object",
+        "properties": {
+          "flowId": {
+            "type": "string"
+          },
+          "flowTitle": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "raisedKobo": {
+            "type": "string"
+          },
+          "pendingSettlementKobo": {
+            "type": "string"
+          },
+          "settledAvailableKobo": {
+            "type": "string"
+          },
+          "releasedKobo": {
+            "type": "string"
+          },
+          "availableToDisburseKobo": {
+            "type": "string"
+          },
+          "hasCosigner": {
+            "type": "boolean"
+          },
+          "ownerKycTier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ]
+          },
+          "crashHarnessEnabled": {
+            "type": "boolean"
+          },
+          "payee": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayeeResponseDto"
+              }
+            ]
+          },
+          "payouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayoutRequestResponseDto"
+            }
+          }
+        },
+        "required": [
+          "flowId",
+          "flowTitle",
           "currency",
-          "bankCode",
-          "accountMasked",
-          "resolvedName",
-          "nameMatchStatus",
-          "verifiedAt"
+          "raisedKobo",
+          "pendingSettlementKobo",
+          "settledAvailableKobo",
+          "releasedKobo",
+          "availableToDisburseKobo",
+          "hasCosigner",
+          "ownerKycTier",
+          "crashHarnessEnabled",
+          "payouts"
+        ]
+      },
+      "RequestPayoutDto": {
+        "type": "object",
+        "properties": {
+          "amountKobo": {
+            "type": "string",
+            "example": "1000000",
+            "description": "Payout amount in minor units (base-10 string)"
+          },
+          "purpose": {
+            "type": "string",
+            "example": "Deposit for hospital theatre booking"
+          },
+          "proofDocumentIds": {
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "amountKobo",
+          "purpose"
+        ]
+      },
+      "ExecutePayoutDto": {
+        "type": "object",
+        "properties": {
+          "simulateCrashAfterTransfer": {
+            "type": "boolean",
+            "example": false,
+            "description": "Dev-only crash simulation flag (requires NODE_ENV !== production & ENABLE_DEMO_CRASH_HARNESS=true)"
+          }
+        }
+      },
+      "RecoveryRunResultDto": {
+        "type": "object",
+        "properties": {
+          "scanned": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "number"
+          },
+          "compensated": {
+            "type": "number"
+          },
+          "stillProcessing": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "scanned",
+          "completed",
+          "compensated",
+          "stillProcessing"
+        ]
+      },
+      "PublicPayoutVerifyDto": {
+        "type": "object",
+        "properties": {
+          "payoutId": {
+            "type": "string"
+          },
+          "flowSlug": {
+            "type": "string"
+          },
+          "flowTitle": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "UNDER_REVIEW",
+              "AWAITING_COSIGN",
+              "APPROVED",
+              "PROCESSING",
+              "PAID",
+              "FAILED",
+              "REJECTED",
+              "CANCELED"
+            ]
+          },
+          "koraPayoutRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "payeeName": {
+            "type": "string"
+          },
+          "payeeMasked": {
+            "type": "string"
+          },
+          "payeeBank": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "payoutId",
+          "flowSlug",
+          "flowTitle",
+          "currency",
+          "amountKobo",
+          "purpose",
+          "status",
+          "payeeName",
+          "payeeMasked"
         ]
       },
       "ResolvePayeeDto": {
@@ -1756,6 +5730,71 @@
           "accountNumber"
         ]
       },
+      "FlowUpdateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "imageUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isSystem": {
+            "type": "boolean"
+          },
+          "isDeleted": {
+            "type": "boolean"
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "body",
+          "imageUrls",
+          "isSystem",
+          "isDeleted",
+          "createdAt"
+        ]
+      },
+      "CreateFlowUpdateDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "example": "Hospital deposit receipt uploaded — surgery scheduled for Thursday morning."
+          },
+          "imageUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notifyContributors": {
+            "type": "boolean",
+            "example": false,
+            "description": "Notify contributors who opted into email updates"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
       "SignUploadDto": {
         "type": "object",
         "properties": {
@@ -1782,37 +5821,6 @@
           "kind",
           "mimeType",
           "sizeBytes"
-        ]
-      },
-      "SignedUploadResponseDto": {
-        "type": "object",
-        "properties": {
-          "cloudName": {
-            "type": "string"
-          },
-          "apiKey": {
-            "type": "string"
-          },
-          "timestamp": {
-            "type": "number"
-          },
-          "signature": {
-            "type": "string"
-          },
-          "folder": {
-            "type": "string"
-          },
-          "deliveryType": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "cloudName",
-          "apiKey",
-          "timestamp",
-          "signature",
-          "folder",
-          "deliveryType"
         ]
       },
       "CreateDocumentDto": {
@@ -1852,6 +5860,509 @@
         "required": [
           "kind",
           "cloudinaryId"
+        ]
+      },
+      "ShareCaptionDto": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "example": "warm"
+          },
+          "label": {
+            "type": "string",
+            "example": "Warm & Friendly"
+          },
+          "text": {
+            "type": "string"
+          },
+          "whatsappUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tone",
+          "label",
+          "text",
+          "whatsappUrl"
+        ]
+      },
+      "ShareMemberCardDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "shareKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidKobo": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OWING",
+              "PARTIAL",
+              "CLEARED",
+              "OVERPAID",
+              "EXCUSED"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "paidKobo",
+          "status"
+        ]
+      },
+      "ShareKitDto": {
+        "type": "object",
+        "properties": {
+          "flowId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "POOL",
+              "SPLIT"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "MEDICAL",
+              "RENT_BILLS",
+              "EVENT",
+              "COMMUNITY",
+              "FAMILY",
+              "GROUP_PURCHASE",
+              "EMERGENCY",
+              "OTHER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED",
+              "CLOSED",
+              "UNDER_REVIEW"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "targetKobo": {
+            "type": "string",
+            "nullable": true
+          },
+          "raisedKobo": {
+            "type": "string"
+          },
+          "payeeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "payeeMasked": {
+            "type": "string",
+            "nullable": true
+          },
+          "publicUrl": {
+            "type": "string"
+          },
+          "whatsappLink": {
+            "type": "string"
+          },
+          "qrLink": {
+            "type": "string"
+          },
+          "flyerLink": {
+            "type": "string"
+          },
+          "captions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareCaptionDto"
+            }
+          },
+          "memberCards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareMemberCardDto"
+            }
+          }
+        },
+        "required": [
+          "flowId",
+          "slug",
+          "title",
+          "type",
+          "category",
+          "status",
+          "currency",
+          "raisedKobo",
+          "publicUrl",
+          "whatsappLink",
+          "qrLink",
+          "flyerLink",
+          "captions",
+          "memberCards"
+        ]
+      },
+      "AdminPayoutQueueItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "flowTitle": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amountKobo": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "UNDER_REVIEW",
+              "AWAITING_COSIGN",
+              "APPROVED",
+              "PROCESSING",
+              "PAID",
+              "FAILED",
+              "REJECTED",
+              "CANCELED"
+            ]
+          },
+          "sagaState": {
+            "type": "string",
+            "enum": [
+              "INITIATED",
+              "TRANSFER_CONFIRMED",
+              "LEDGER_UPDATED",
+              "COMPLETED",
+              "COMPENSATING",
+              "COMPENSATED"
+            ],
+            "nullable": true
+          },
+          "koraPayoutRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "payeeResolvedName": {
+            "type": "string"
+          },
+          "payeeMasked": {
+            "type": "string"
+          },
+          "nameMatchStatus": {
+            "type": "string"
+          },
+          "requesterEmail": {
+            "type": "string"
+          },
+          "requesterKycTier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "flowTitle",
+          "currency",
+          "amountKobo",
+          "purpose",
+          "status",
+          "payeeResolvedName",
+          "payeeMasked",
+          "nameMatchStatus",
+          "requesterEmail",
+          "requesterKycTier",
+          "createdAt"
+        ]
+      },
+      "AdminKycQueueItemDto": {
+        "type": "object",
+        "properties": {
+          "auditId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "currentTier": {
+            "type": "string",
+            "enum": [
+              "TIER_0",
+              "TIER_1",
+              "TIER_2"
+            ]
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "organisationName": {
+            "type": "string",
+            "nullable": true
+          },
+          "submittedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "auditId",
+          "userId",
+          "email",
+          "displayName",
+          "currentTier",
+          "documentType",
+          "submittedAt"
+        ]
+      },
+      "AdminReportItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "flowId": {
+            "type": "string"
+          },
+          "flowSlug": {
+            "type": "string"
+          },
+          "flowTitle": {
+            "type": "string"
+          },
+          "flowStatus": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "PAUSED",
+              "CLOSED",
+              "UNDER_REVIEW"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "REVIEWED",
+              "DISMISSED",
+              "ACTIONED"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "flowId",
+          "flowSlug",
+          "flowTitle",
+          "flowStatus",
+          "reason",
+          "details",
+          "status",
+          "createdAt"
+        ]
+      },
+      "AdminWebhookItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "processedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "eventId",
+          "processedAt"
+        ]
+      },
+      "AdminAuditItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "entity",
+          "createdAt"
+        ]
+      },
+      "AdminOverviewDto": {
+        "type": "object",
+        "properties": {
+          "payoutQueue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPayoutQueueItemDto"
+            }
+          },
+          "kycQueue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminKycQueueItemDto"
+            }
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminReportItemDto"
+            }
+          },
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminWebhookItemDto"
+            }
+          },
+          "auditLogs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAuditItemDto"
+            }
+          },
+          "crashHarnessEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "payoutQueue",
+          "kycQueue",
+          "reports",
+          "webhooks",
+          "auditLogs",
+          "crashHarnessEnabled"
+        ]
+      },
+      "AdminApprovePayoutDto": {
+        "type": "object",
+        "properties": {
+          "executeNow": {
+            "type": "boolean",
+            "example": true
+          },
+          "simulateCrashAfterTransfer": {
+            "type": "boolean",
+            "example": false
+          }
+        }
+      },
+      "AdminRejectDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Missing invoice proof or mismatched payee"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AdminKycDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "AdminResolveReportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIONED",
+              "DISMISSED"
+            ]
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "HealthResponseDto": {

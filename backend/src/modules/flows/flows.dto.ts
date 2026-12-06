@@ -1,15 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ContributionSource,
+  ContributionStatus,
   DeadlinePolicy,
   FeePayer,
   FlowCategory,
   FlowRole,
   FlowStatus,
   FlowType,
+  IdentityMode,
   LedgerVisibility,
   OverTargetPolicy,
   PayeeKind,
+  SettlementStatus,
 } from '@prisma/client';
+import { PayeeResponseDto } from '../payees/payees.service';
 import {
   ArrayMaxSize,
   IsArray,
@@ -258,4 +263,149 @@ export class FlowResponseDto {
 
   @ApiProperty()
   updatedAt!: string;
+}
+
+export class UpdateCollaboratorRoleDto {
+  @ApiProperty({ enum: [FlowRole.CO_ORGANISER, FlowRole.CO_SIGNER], example: FlowRole.CO_ORGANISER })
+  @IsEnum(FlowRole)
+  role!: FlowRole;
+}
+
+export class FlowCollaboratorDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  flowId!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  userId!: string | null;
+
+  @ApiProperty()
+  inviteEmail!: string;
+
+  @ApiProperty({ enum: FlowRole })
+  role!: FlowRole;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  acceptedAt!: string | null;
+
+  @ApiProperty()
+  createdAt!: string;
+}
+
+export class FlowAttributionStatDto {
+  @ApiProperty({ example: 'wa' })
+  source!: string;
+
+  @ApiProperty({ example: 12 })
+  count!: number;
+
+  @ApiProperty({ example: '2400000' })
+  totalKobo!: string;
+}
+
+export class FlowOverviewDto {
+  @ApiProperty({ type: FlowResponseDto })
+  flow!: FlowResponseDto;
+
+  @ApiProperty()
+  confirmedCount!: number;
+
+  @ApiProperty()
+  pledgedCount!: number;
+
+  @ApiProperty()
+  pledgedTotalKobo!: string;
+
+  @ApiProperty()
+  cashCount!: number;
+
+  @ApiProperty()
+  pendingSettlementKobo!: string;
+
+  @ApiProperty()
+  availableToDisburseKobo!: string;
+
+  @ApiProperty({ type: [FlowAttributionStatDto] })
+  attribution!: FlowAttributionStatDto[];
+
+  @ApiProperty({ type: [FlowCollaboratorDto] })
+  collaborators!: FlowCollaboratorDto[];
+
+  @ApiPropertyOptional({ type: PayeeResponseDto, nullable: true })
+  payee!: PayeeResponseDto | null;
+}
+
+export class OrganiserContributionItemDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  reference!: string;
+
+  @ApiProperty()
+  receiptCode!: string;
+
+  @ApiProperty()
+  displayName!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  email!: string | null;
+
+  @ApiProperty()
+  amountKobo!: string;
+
+  @ApiProperty()
+  feeKobo!: string;
+
+  @ApiProperty()
+  netKobo!: string;
+
+  @ApiProperty()
+  paymentCurrency!: string;
+
+  @ApiProperty({ enum: ContributionSource })
+  source!: ContributionSource;
+
+  @ApiProperty({ enum: ContributionStatus })
+  status!: ContributionStatus;
+
+  @ApiProperty({ enum: SettlementStatus })
+  settlementStatus!: SettlementStatus;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  paymentChannel!: string | null;
+
+  @ApiProperty({ enum: IdentityMode })
+  identityMode!: IdentityMode;
+
+  @ApiProperty()
+  amountHidden!: boolean;
+
+  @ApiProperty()
+  isAnonymous!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  message!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  attributionSource!: string | null;
+
+  @ApiProperty()
+  amountMismatchFlag!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  paidAt!: string | null;
+
+  @ApiProperty()
+  createdAt!: string;
+}
+
+export class OrganiserContributionsPageDto {
+  @ApiProperty({ type: [OrganiserContributionItemDto] })
+  items!: OrganiserContributionItemDto[];
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  nextCursor!: string | null;
 }
