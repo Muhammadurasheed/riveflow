@@ -1,0 +1,514 @@
+// RiveFlow Canonical Prisma Schema (Blueprint v2.0 §2)
+// All money fields use BigInt minor units (kobo/cents/pesewas). Never floats.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums (Exact Blueprint §2 Contract)
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum KycTier {
+  TIER_0
+  TIER_1
+  TIER_2
+}
+
+enum FlowType {
+  POOL
+  SPLIT
+}
+
+enum FlowCategory {
+  SCHOOL
+  MEDICAL
+  RENT_BILLS
+  EVENT
+  COMMUNITY
+  FAMILY
+  GROUP_PURCHASE
+  EMERGENCY
+  OTHER
+}
+
+enum FlowStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  CLOSED
+  UNDER_REVIEW
+}
+
+enum DeadlinePolicy {
+  NONE
+  SOFT_REMINDER
+  HARD_STOP
+}
+
+enum OverTargetPolicy {
+  KEEP_OPEN
+  STOP_AT_TARGET
+  STRETCH_GOAL
+}
+
+enum FeePayer {
+  CONTRIBUTOR
+  ORGANISER
+}
+
+enum LedgerVisibility {
+  FULL
+  NAMES_ONLY
+  AMOUNTS_ONLY
+  TOTALS_ONLY
+}
+
+enum PayeeKind {
+  INDIVIDUAL
+  BUSINESS
+  INSTITUTION
+}
+
+enum FlowRole {
+  OWNER
+  CO_ORGANISER
+  CO_SIGNER
+}
+
+enum MemberStatus {
+  OWING
+  PARTIAL
+  CLEARED
+  OVERPAID
+  EXCUSED
+}
+
+enum ContributionSource {
+  KORA
+  CASH_RECORDED
+}
+
+enum ContributionStatus {
+  INITIATED
+  PENDING
+  SUCCESS
+  FAILED
+  ABANDONED
+  REFUNDED
+  DISPUTED
+}
+
+enum SettlementStatus {
+  PENDING_SETTLEMENT
+  SETTLED
+}
+
+enum IdentityMode {
+  PUBLIC_NAME
+  FIRST_NAME
+  ANON_TO_PUBLIC
+  ANON_TO_ALL
+}
+
+enum LedgerEntryType {
+  CREDIT
+  DEBIT
+}
+
+enum LedgerEntryKind {
+  CONTRIBUTION
+  CASH_RECORDED
+  PAYOUT
+  PAYOUT_REVERSAL
+  REFUND
+  FEE
+  ADJUSTMENT
+}
+
+enum PledgeStatus {
+  OPEN
+  FULFILLED
+  LAPSED
+}
+
+enum PayeeRail {
+  BANK_ACCOUNT
+  MOBILE_MONEY
+}
+
+enum PayoutStatus {
+  REQUESTED
+  UNDER_REVIEW
+  AWAITING_COSIGN
+  APPROVED
+  PROCESSING
+  PAID
+  FAILED
+  REJECTED
+  CANCELED
+}
+
+enum PayoutSagaState {
+  INITIATED
+  TRANSFER_CONFIRMED
+  LEDGER_UPDATED
+  COMPLETED
+  COMPENSATING
+  COMPENSATED
+}
+
+enum DocumentKind {
+  PROOF
+  INVOICE
+  RECEIPT
+  ID
+}
+
+enum DocumentVisibility {
+  PUBLIC
+  CONTRIBUTORS
+  REVIEWERS_ONLY
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  ACTIONED
+}
+
+enum NotificationChannel {
+  EMAIL
+  WHATSAPP_LINK
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+// ---------------------------------------------------------------------------
+// Models
+// ---------------------------------------------------------------------------
+
+model User {
+  id          String   @id @default(uuid())
+  firebaseUid String   @unique
+  email       String   @unique
+  displayName String
+  avatarUrl   String?
+  phone       String?
+  kycTier     KycTier  @default(TIER_0)
+  role        UserRole @default(USER)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ownedFlows     Flow[]             @relation("FlowOwner")
+  collaborations FlowCollaborator[]
+  payoutRequests PayoutRequest[]    @relation("PayoutRequestedBy")
+  payoutApprovals PayoutRequest[]   @relation("PayoutApprovedBy")
+  payoutCosigns  PayoutRequest[]    @relation("PayoutCosignedBy")
+  auditLogs      AuditLog[]
+}
+
+model Flow {
+  id                        String           @id @default(uuid())
+  ownerId                   String
+  owner                     User             @relation("FlowOwner", fields: [ownerId], references: [id])
+  slug                      String           @unique
+  type                      FlowType         @default(POOL)
+  category                  FlowCategory     @default(OTHER)
+  title                     String
+  story                     String
+  coverImageUrl             String?
+  galleryUrls               String[]         @default([])
+  currency                  String           @default("NGN")
+  acceptedPaymentCurrencies String[]         @default(["NGN"])
+  targetKobo                BigInt?
+  deadlineAt                DateTime?
+  deadlinePolicy            DeadlinePolicy   @default(NONE)
+  status                    FlowStatus       @default(DRAFT)
+  overTargetPolicy          OverTargetPolicy @default(KEEP_OPEN)
+  minContributionKobo       BigInt           @default(50000)
+  suggestedAmounts          Int[]            @default([200000, 500000, 1000000])
+  feePayer                  FeePayer         @default(CONTRIBUTOR)
+  ledgerVisibility          LedgerVisibility @default(FULL)
+  showRoster                Boolean          @default(false)
+  showMessages              Boolean          @default(true)
+  payeeDisplay              String?
+  payeeKind                 PayeeKind        @default(INDIVIDUAL)
+  invoiceDocumentId         String?
+  passcodeHash              String?
+  // Denormalised ledger caches — updated ONLY inside same $transaction as LedgerEntry
+  raisedKobo                BigInt           @default(0)
+  cashRecordedKobo          BigInt           @default(0)
+  releasedKobo              BigInt           @default(0)
+  settledAvailableKobo      BigInt           @default(0)
+  firstPaymentAt            DateTime?
+  createdAt                 DateTime         @default(now())
+  updatedAt                 DateTime         @updatedAt
+
+  collaborators  FlowCollaborator[]
+  members        FlowMember[]
+  contributions  Contribution[]
+  ledgerEntries  LedgerEntry[]
+  pledges        Pledge[]
+  payee          Payee?
+  payoutRequests PayoutRequest[]
+  updates        FlowUpdate[]
+  documents      Document[]
+  reports        Report[]
+
+  @@index([ownerId, status])
+  @@index([status, createdAt])
+}
+
+model FlowCollaborator {
+  id          String    @id @default(uuid())
+  flowId      String
+  flow        Flow      @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+  inviteEmail String
+  role        FlowRole
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([flowId, inviteEmail])
+  @@index([userId])
+}
+
+model FlowMember {
+  id               String       @id @default(uuid())
+  flowId           String
+  flow             Flow         @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  name             String
+  contact          String?
+  expectedCurrency String?
+  shareKobo        BigInt?
+  paidKobo         BigInt       @default(0)
+  accessTokenHash  String       @unique
+  status           MemberStatus @default(OWING)
+  lastNudgedAt     DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  contributions Contribution[]
+
+  @@index([flowId, status])
+}
+
+model Contribution {
+  id                    String             @id @default(uuid())
+  flowId                String
+  flow                  Flow               @relation(fields: [flowId], references: [id])
+  flowMemberId          String?
+  flowMember            FlowMember?        @relation(fields: [flowMemberId], references: [id])
+  reference             String             @unique
+  currency              String             @default("NGN")
+  paymentCurrency       String             @default("NGN")
+  fxRateApplied         String?
+  amountPaidSourceMinor BigInt?
+  amountKobo            BigInt
+  feeKobo               BigInt             @default(0)
+  netKobo               BigInt
+  source                ContributionSource @default(KORA)
+  status                ContributionStatus @default(INITIATED)
+  settlementStatus      SettlementStatus   @default(PENDING_SETTLEMENT)
+  paymentChannel        String?
+  identityMode          IdentityMode       @default(PUBLIC_NAME)
+  amountHidden          Boolean            @default(false)
+  displayName           String
+  contributorEmail      String?
+  message               String?
+  attributionSource     String?
+  koraReference         String?            @unique
+  amountMismatchFlag    Boolean            @default(false)
+  receiptCode           String             @unique
+  createdAt             DateTime           @default(now())
+  paidAt                DateTime?
+
+  ledgerEntries LedgerEntry[]
+
+  @@index([flowId, status, createdAt])
+  @@index([flowMemberId])
+  @@index([status, createdAt])
+  @@index([contributorEmail])
+}
+
+model LedgerEntry {
+  id               String          @id @default(uuid())
+  flowId           String
+  flow             Flow            @relation(fields: [flowId], references: [id])
+  contributionId   String?
+  contribution     Contribution?   @relation(fields: [contributionId], references: [id])
+  payoutId         String?
+  payout           PayoutRequest?  @relation(fields: [payoutId], references: [id])
+  type             LedgerEntryType
+  kind             LedgerEntryKind
+  amountKobo       BigInt
+  balanceAfterKobo BigInt
+  note             String?
+  createdAt        DateTime        @default(now())
+
+  @@index([flowId, createdAt])
+  @@index([contributionId])
+  @@index([payoutId])
+}
+
+model Pledge {
+  id          String       @id @default(uuid())
+  flowId      String
+  flow        Flow         @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  name        String
+  contact     String
+  amountKobo  BigInt
+  promisedFor DateTime
+  status      PledgeStatus @default(OPEN)
+  createdAt   DateTime     @default(now())
+
+  @@index([flowId, status])
+  @@index([status, promisedFor])
+}
+
+model Payee {
+  id               String    @id @default(uuid())
+  flowId           String    @unique
+  flow             Flow      @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  rail             PayeeRail @default(BANK_ACCOUNT)
+  countryCode      String    @default("NG")
+  currency         String    @default("NGN")
+  bankCode         String
+  bankName         String?
+  accountNumberEnc String
+  accountMasked    String
+  resolvedName     String
+  nameMatchStatus  String
+  verifiedAt       DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  payoutRequests PayoutRequest[]
+}
+
+model PayoutRequest {
+  id               String           @id @default(uuid())
+  flowId           String
+  flow             Flow             @relation(fields: [flowId], references: [id])
+  payeeId          String
+  payee            Payee            @relation(fields: [payeeId], references: [id])
+  amountKobo       BigInt
+  feeKobo          BigInt           @default(0)
+  purpose          String
+  proofDocumentIds String[]         @default([])
+  status           PayoutStatus     @default(REQUESTED)
+  sagaState        PayoutSagaState?
+  koraPayoutRef    String?          @unique
+  idempotencyKey   String           @unique
+  requestedById    String
+  requestedBy      User             @relation("PayoutRequestedBy", fields: [requestedById], references: [id])
+  approvedById     String?
+  approvedBy       User?            @relation("PayoutApprovedBy", fields: [approvedById], references: [id])
+  cosignedById     String?
+  cosignedBy       User?            @relation("PayoutCosignedBy", fields: [cosignedById], references: [id])
+  failureReason    String?
+  createdAt        DateTime         @default(now())
+  paidAt           DateTime?
+
+  ledgerEntries LedgerEntry[]
+
+  @@index([flowId, status])
+  @@index([sagaState])
+}
+
+model FlowUpdate {
+  id        String    @id @default(uuid())
+  flowId    String
+  flow      Flow      @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  body      String
+  imageUrls String[]  @default([])
+  isSystem  Boolean   @default(false)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([flowId, createdAt])
+}
+
+model Document {
+  id           String             @id @default(uuid())
+  flowId       String
+  flow         Flow               @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  kind         DocumentKind
+  cloudinaryId String
+  visibility   DocumentVisibility @default(CONTRIBUTORS)
+  mimeType     String?
+  sizeBytes    Int?
+  createdAt    DateTime           @default(now())
+
+  @@index([flowId, kind])
+}
+
+model Report {
+  id              String       @id @default(uuid())
+  flowId          String
+  flow            Flow         @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  reason          String
+  details         String
+  reporterContact String?
+  reporterIpHash  String?
+  status          ReportStatus @default(OPEN)
+  createdAt       DateTime     @default(now())
+
+  @@index([flowId, status])
+}
+
+model WebhookEvent {
+  id          String   @id @default(uuid())
+  provider    String
+  eventId     String   @unique
+  payloadHash String
+  processedAt DateTime @default(now())
+
+  @@index([provider, processedAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String              @id @default(uuid())
+  recipient String
+  channel   NotificationChannel
+  template  String
+  status    NotificationStatus  @default(QUEUED)
+  error     String?
+  createdAt DateTime            @default(now())
+  sentAt    DateTime?
+
+  @@index([status, createdAt])
+}

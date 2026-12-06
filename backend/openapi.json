@@ -1,0 +1,98 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All backend dependencies are connected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "One or more dependencies (db, redis, queue) are degraded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "RiveFlow API",
+    "description": "RiveFlow collective payments & ledger API",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "example": "ok"
+          },
+          "db": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "error"
+            ],
+            "example": "connected"
+          },
+          "redis": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "error"
+            ],
+            "example": "connected"
+          },
+          "queue": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "error"
+            ],
+            "example": "connected"
+          }
+        },
+        "required": [
+          "status",
+          "db",
+          "redis",
+          "queue"
+        ]
+      }
+    }
+  }
+}
