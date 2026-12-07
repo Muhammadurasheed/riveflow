@@ -27,7 +27,7 @@ function OfflineAwarenessBanner() {
       className="sticky top-0 z-50 flex items-center justify-center gap-2 border-b border-sun/40 bg-sun/95 px-4 py-2 text-xs font-semibold text-ink-950 backdrop-blur-sm"
     >
       <WifiOff className="h-3.5 w-3.5 shrink-0" />
-      <span>You appear offline — saved data stays safe; live updates resume on reconnect.</span>
+      <span>You appear offline. Saved data stays safe and live updates resume automatically on reconnect.</span>
     </div>
   );
 }

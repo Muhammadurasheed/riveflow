@@ -202,7 +202,7 @@ function CreateWizardContent() {
         if (!active) return;
         if (!res.response.ok) {
           const body = await res.response.clone().json().catch(() => null);
-          setBanksError(extractApiError(body, 'Kora sandbox keys pending — you can skip for now.'));
+          setBanksError(extractApiError(body, 'Kora keys not yet active in this environment. You can complete payee setup later.'));
           return;
         }
         const list = ((await res.response.clone().json().catch(() => [])) as Array<{ name: string; code: string }>) ?? [];
@@ -212,7 +212,7 @@ function CreateWizardContent() {
         }
       })
       .catch(() => {
-        if (active) setBanksError('Could not load banks yet — you can verify payee later.');
+        if (active) setBanksError('Could not load banks yet. You can verify the destination account later.');
       });
 
     return () => {
@@ -378,8 +378,7 @@ function CreateWizardContent() {
           Your Flow is live.
         </h1>
         <p className="mt-2 text-sm text-ink-600">
-          Share this private link with your group—anyone can contribute in seconds without signing
-          up.
+          Share this private link with your group so anyone can contribute in seconds without signing up.
         </p>
         <div className="mt-6 w-full">
           <CopyField label="Private Flow link" value={publicLink} />

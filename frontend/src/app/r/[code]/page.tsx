@@ -15,7 +15,7 @@ import type { SupportedCurrency } from '@/lib/money';
 type PublicReceiptVerifyDto = components['schemas']['PublicReceiptVerifyDto'];
 
 export const metadata: Metadata = {
-  title: 'Contribution Receipt — RiveFlow',
+  title: 'Contribution Receipt | RiveFlow',
   robots: { index: false, follow: false },
 };
 

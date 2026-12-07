@@ -16,7 +16,7 @@ export function createAuthedClient(idToken: string) {
   });
 }
 
-export function extractApiError(err: unknown, fallback = 'Something slipped. Please try again.'): string {
+export function extractApiError(err: unknown, fallback = 'Unable to complete this request. Please try again.'): string {
   if (err && typeof err === 'object') {
     const rec = err as Record<string, unknown>;
     if (typeof rec.message === 'string' && rec.message.trim().length > 0) {

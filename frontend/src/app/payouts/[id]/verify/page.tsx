@@ -13,7 +13,7 @@ import type { SupportedCurrency } from '@/lib/money';
 type PublicPayoutVerifyDto = components['schemas']['PublicPayoutVerifyDto'];
 
 export const metadata: Metadata = {
-  title: 'Verify Payout Statement — RiveFlow',
+  title: 'Verify Payout Statement | RiveFlow',
   robots: { index: false, follow: false },
 };
 

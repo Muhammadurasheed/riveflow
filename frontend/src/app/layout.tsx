@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Fraunces, Inter } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { AuthProvider } from '@/components/auth/auth-provider';
 import { Providers } from '@/components/providers';
@@ -14,23 +14,23 @@ const inter = Inter({
   display: 'swap',
 });
 
-const fraunces = Fraunces({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['600'],
-  variable: '--font-fraunces',
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-jakarta',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'RiveFlow — Collect together. Prove everything.',
+  title: 'RiveFlow | Shared Payments & Verified Collective Accounts',
   description:
-    'Collective payments where a group pays toward one shared obligation with a verified payee, contributor-visible ledger, and verifiable QR receipts.',
+    'Collect group payments toward a shared goal with Kora-verified destination accounts, live transparent ledgers, and QR-verifiable receipts.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
-      <body className="min-h-screen bg-paper text-ink-950 antialiased">
+    <html lang="en" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-paper text-ink-950 antialiased selection:bg-river-100 selection:text-river-700">
         <ThemeProvider>
           <Providers>
             <AuthProvider>

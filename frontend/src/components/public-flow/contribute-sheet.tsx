@@ -173,7 +173,7 @@ export function ContributeSheet({
 
   const previewPublicLabel = useMemo(() => {
     if (flow.ledgerVisibility === 'TOTALS_ONLY') {
-      return 'Totals only — individual names & amounts stay private';
+      return 'Totals only: individual names and amounts stay private';
     }
     const showName =
       flow.ledgerVisibility === 'FULL' ||
@@ -542,7 +542,7 @@ export function ContributeSheet({
 
         <p className="flex items-center gap-1.5 text-[11px] text-ink-400">
           <Sparkles className="h-3.5 w-3.5 text-river-700" />
-          Protected by verified Kora webhook reconciliation — zero double charges.
+          Protected by verified Kora webhook reconciliation. Duplicate charges are blocked automatically.
         </p>
       </form>
     </ResponsiveSheet>

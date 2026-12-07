@@ -516,7 +516,7 @@ export function FlowDashboardPeople({
         open={recordCashOpen}
         onOpenChange={onRecordCashOpenChange}
         title="Record Offline Cash"
-        description="Logged transparently under Cash recorded — never mixed with Kora payout balance."
+        description="Logged under Cash recorded and separated cleanly from your settled Kora payout balance."
         footer={
           <Button
             type="button"

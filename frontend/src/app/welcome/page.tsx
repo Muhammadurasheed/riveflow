@@ -97,7 +97,7 @@ export default function WelcomePage() {
             What are you collecting for?
           </h1>
           <p className="mt-1.5 text-sm text-ink-600">
-            Pick one to prefill helpful defaults—you can always create any type later.
+            Pick a template to prefill sensible defaults. You can create either type later.
           </p>
         </div>
 

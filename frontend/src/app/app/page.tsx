@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Copy,
-  LogOut,
   MoreVertical,
   PauseCircle,
   PlayCircle,
@@ -27,7 +26,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { FlowCardSkeleton } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { useToast } from '@/components/ui/toast';
-import { createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
+import { API_BASE_URL, createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { RIVEFLOW_IMAGES, type RiveFlowImageKey } from '@/lib/images';
 import type { SupportedCurrency } from '@/lib/money';
@@ -51,7 +50,7 @@ export default function OrganiserHomePage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const { firebaseUser, profile, idToken, loading: authLoading, logout } = useAuth();
+  const { firebaseUser, profile, idToken, loading: authLoading } = useAuth();
 
   const [tab, setTab] = useState<TabKey>('ACTIVE');
   const [selectedFlow, setSelectedFlow] = useState<FlowDto | null>(null);
@@ -71,6 +70,7 @@ export default function OrganiserHomePage() {
   } = useQuery({
     queryKey: ['my-flows', idToken],
     enabled: Boolean(idToken),
+    retry: 1,
     queryFn: async () => {
       if (!idToken) return [];
       const res = await createAuthedClient(idToken).GET('/flows');
@@ -133,11 +133,25 @@ export default function OrganiserHomePage() {
     onError: (err) => showToast(extractApiError(err)),
   });
 
+  const counts = useMemo(
+    () => ({
+      ACTIVE: flows.filter((f) => f.status === 'ACTIVE' || f.status === 'UNDER_REVIEW').length,
+      DRAFT: flows.filter((f) => f.status === 'DRAFT').length,
+      PAUSED: flows.filter((f) => f.status === 'PAUSED').length,
+      CLOSED: flows.filter((f) => f.status === 'CLOSED').length,
+    }),
+    [flows],
+  );
+
   const filteredFlows = useMemo(
-    () => flows.filter((f) => f.status === tab),
+    () =>
+      flows.filter((f) =>
+        tab === 'ACTIVE'
+          ? f.status === 'ACTIVE' || f.status === 'UNDER_REVIEW'
+          : f.status === tab,
+      ),
     [flows, tab],
   );
-  const draftCount = useMemo(() => flows.filter((f) => f.status === 'DRAFT').length, [flows]);
 
   if (authLoading || (!firebaseUser && !authLoading)) {
     return (
@@ -153,182 +167,175 @@ export default function OrganiserHomePage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Header */}
+        {/* Clean Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-ink-600">
               Welcome back, {profile?.displayName ?? firebaseUser?.displayName ?? 'Organiser'}
             </p>
-            <h1 className="font-display text-3xl font-semibold text-ink-950">Your Flows</h1>
+            <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink-950 sm:text-3xl">
+              Your Flows
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void logout().then(() => router.push('/'))}
-            >
-              <LogOut className="h-4 w-4" />
-              Sign out
-            </Button>
-            <Link
-              href="/app/new"
-              className="hidden min-h-12 items-center gap-2 rounded-full bg-river-700 px-5 text-sm font-semibold text-white dark:text-[#071317] shadow-[var(--shadow-1)] hover:opacity-92 md:inline-flex"
-            >
-              <Plus className="h-4 w-4" />
-              New Flow
-            </Link>
-          </div>
+          <Link
+            href="/app/new"
+            className="hidden min-h-11 items-center gap-2 rounded-full bg-river-700 px-5 text-sm font-semibold text-white dark:text-[#071317] shadow-[var(--shadow-1)] hover:opacity-92 md:inline-flex"
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            <span>New Flow</span>
+          </Link>
         </div>
 
         {/* Attention strip for unfinished drafts */}
-        {draftCount > 0 && tab !== 'DRAFT' && (
+        {!error && counts.DRAFT > 0 && tab !== 'DRAFT' && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sun/35 bg-sun/10 px-4 py-3 text-sm">
             <span className="font-medium text-ink-950">
-              You have {draftCount} saved {draftCount === 1 ? 'draft' : 'drafts'} waiting to publish.
+              You have {counts.DRAFT} saved {counts.DRAFT === 1 ? 'draft' : 'drafts'} waiting to publish.
             </span>
             <button
               type="button"
               onClick={() => setTab('DRAFT')}
-              className="font-semibold text-river-700 hover:underline cursor-pointer"
+              className="cursor-pointer font-semibold text-river-700 hover:underline"
             >
               View drafts
             </button>
           </div>
         )}
 
-        <div className="overflow-x-auto pb-1">
-          <SegmentedControl
-            ariaLabel="Filter flows by status"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'ACTIVE', label: 'Active' },
-              { value: 'DRAFT', label: `Drafts${draftCount ? ` (${draftCount})` : ''}` },
-              { value: 'PAUSED', label: 'Paused' },
-              { value: 'CLOSED', label: 'Closed' },
-            ]}
-          />
-        </div>
-
-        {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            <FlowCardSkeleton />
-            <FlowCardSkeleton />
-          </div>
-        ) : error ? (
-          <ErrorBoundaryView onRetry={() => void refetch()} />
-        ) : filteredFlows.length === 0 ? (
-          <EmptyState
-            imageKey="e1EmptyFlows"
-            title={tab === 'ACTIVE' ? 'No active Flows yet' : `No ${tab.toLowerCase()} Flows`}
-            description="Your first Flow takes about four minutes to set up and share."
-            actionLabel="Start a Flow"
-            onAction={() => router.push('/app/new')}
+        {error ? (
+          <ErrorBoundaryView
+            title="API connection unavailable"
+            message={`Unable to load your Flows from ${API_BASE_URL}. If the backend service is deploying or waking up on Render, wait a few seconds and retry.`}
+            onRetry={() => void refetch()}
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {filteredFlows.map((flow) => {
-              const target = flow.targetKobo ? BigInt(flow.targetKobo) : 0n;
-              const raised = BigInt(flow.raisedKobo || '0');
-              const pct = target > 0n ? Math.min(100, Number((raised * 100n) / target)) : 0;
-              const coverAsset =
-                RIVEFLOW_IMAGES[CATEGORY_COVER_KEY[flow.category] ?? 'i12CoverOther'];
-              const currency = (flow.currency as SupportedCurrency) || 'NGN';
+          <>
+            <div className="overflow-x-auto pb-1">
+              <SegmentedControl
+                ariaLabel="Filter flows by status"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { value: 'ACTIVE', label: `Active (${counts.ACTIVE})` },
+                  { value: 'DRAFT', label: `Drafts (${counts.DRAFT})` },
+                  { value: 'PAUSED', label: `Paused (${counts.PAUSED})` },
+                  { value: 'CLOSED', label: `Closed (${counts.CLOSED})` },
+                ]}
+              />
+            </div>
 
-              return (
-                <article
-                  key={flow.id}
-                  className="flex flex-col justify-between rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-1)]"
-                >
-                  <div className="flex items-start gap-3.5">
-                    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-surface-2">
-                      <Image
-                        src={coverAsset.src}
-                        alt={coverAsset.alt}
-                        width={coverAsset.width}
-                        height={coverAsset.height}
-                        className="h-full w-full object-cover"
-                        sizes="96px"
-                      />
-                    </div>
+            {isLoading ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                <FlowCardSkeleton />
+                <FlowCardSkeleton />
+              </div>
+            ) : filteredFlows.length === 0 ? (
+              <EmptyState
+                imageKey="e1EmptyFlows"
+                title={tab === 'ACTIVE' ? 'No active Flows yet' : `No ${tab.toLowerCase()} Flows`}
+                description="Create a collective Pool or Split link in under four minutes with upfront destination verification."
+                actionLabel="Start a Flow"
+                onAction={() => router.push('/app/new')}
+              />
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {filteredFlows.map((flow) => {
+                  const target = flow.targetKobo ? BigInt(flow.targetKobo) : 0n;
+                  const raised = BigInt(flow.raisedKobo || '0');
+                  const pct = target > 0n ? Math.min(100, Number((raised * 100n) / target)) : 0;
+                  const coverAsset =
+                    RIVEFLOW_IMAGES[CATEGORY_COVER_KEY[flow.category] ?? 'i12CoverOther'];
+                  const currency = (flow.currency as SupportedCurrency) || 'NGN';
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <Link
-                          href={
-                            flow.status === 'DRAFT'
-                              ? `/app/new?flowId=${flow.id}`
-                              : `/app/f/${flow.id}`
-                          }
-                          className="truncate text-base font-semibold text-ink-950 hover:text-river-700"
-                        >
-                          {flow.title}
-                        </Link>
-                        <button
-                          type="button"
-                          aria-label={`Actions for ${flow.title}`}
-                          onClick={() => setSelectedFlow(flow)}
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-600 hover:bg-surface-2 cursor-pointer"
-                        >
-                          <MoreVertical className="h-4 w-4" />
-                        </button>
+                  return (
+                    <article
+                      key={flow.id}
+                      className="flex flex-col justify-between rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)]"
+                    >
+                      <div className="flex items-start gap-3.5">
+                        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-surface-2">
+                          <Image
+                            src={coverAsset.src}
+                            alt={coverAsset.alt}
+                            width={coverAsset.width}
+                            height={coverAsset.height}
+                            className="h-full w-full object-cover"
+                            sizes="96px"
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <Link
+                              href={
+                                flow.status === 'DRAFT'
+                                  ? `/app/new?flowId=${flow.id}`
+                                  : `/app/f/${flow.id}`
+                              }
+                              className="truncate text-base font-semibold text-ink-950 hover:text-river-700"
+                            >
+                              {flow.title}
+                            </Link>
+                            <button
+                              type="button"
+                              aria-label={`Actions for ${flow.title}`}
+                              onClick={() => setSelectedFlow(flow)}
+                              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-600 hover:bg-surface-2"
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </button>
+                          </div>
+
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <StatusPill
+                              tone={
+                                flow.status === 'ACTIVE'
+                                  ? 'success'
+                                  : flow.status === 'UNDER_REVIEW'
+                                    ? 'danger'
+                                    : flow.status === 'DRAFT'
+                                      ? 'warning'
+                                      : 'muted'
+                              }
+                              label={flow.status === 'UNDER_REVIEW' ? 'Under Review' : flow.type}
+                            />
+                            <span className="text-xs text-ink-400 tabular-nums">
+                              {flow.acceptedPaymentCurrencies.join(' · ')}
+                            </span>
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-2">
-                        <StatusPill
-                          tone={
-                            flow.status === 'ACTIVE'
-                              ? 'success'
-                              : flow.status === 'DRAFT'
-                                ? 'warning'
-                                : 'muted'
-                          }
-                          label={flow.type}
+                      <div className="mt-4 space-y-2">
+                        <ProgressBar
+                          percent={pct}
+                          complete={target > 0n && raised >= target}
+                          label={`${flow.title} progress`}
                         />
-                        <span className="text-xs text-ink-400 tabular-nums">
-                          {flow.acceptedPaymentCurrencies.join(' · ')}
-                        </span>
+                        <div className="flex items-baseline justify-between text-xs text-ink-600 tabular-nums">
+                          <span className="font-semibold text-ink-950">
+                            <MoneyAmount minor={raised} currency={currency} /> raised
+                          </span>
+                          <span>
+                            {target > 0n ? (
+                              <>
+                                of <MoneyAmount minor={target} currency={currency} /> ({pct}%)
+                              </>
+                            ) : (
+                              'Open target'
+                            )}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 space-y-2">
-                    <ProgressBar
-                      percent={pct}
-                      complete={target > 0n && raised >= target}
-                      label={`${flow.title} progress`}
-                    />
-                    <div className="flex items-baseline justify-between text-xs text-ink-600 tabular-nums">
-                      <span className="font-semibold text-ink-950">
-                        <MoneyAmount minor={raised} currency={currency} /> raised
-                      </span>
-                      <span>
-                        {target > 0n ? (
-                          <>
-                            of <MoneyAmount minor={target} currency={currency} /> ({pct}%)
-                          </>
-                        ) : (
-                          'Open target'
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      {/* Mobile Extended FAB */}
-      <Link
-        href="/app/new"
-        className="fixed right-4 bottom-20 z-20 inline-flex min-h-12 items-center gap-2 rounded-full bg-river-700 px-5 text-sm font-semibold text-white dark:text-[#071317] shadow-[var(--shadow-3)] md:hidden"
-      >
-        <Plus className="h-4 w-4" />
-        New Flow
-      </Link>
 
       {/* Overflow Action Sheet */}
       <ResponsiveSheet
@@ -351,7 +358,7 @@ export default function OrganiserHomePage() {
                 router.push(target);
               }}
             >
-              {selectedFlow.status === 'DRAFT' ? 'Resume Draft' : 'Open Dashboard'}
+              <span>{selectedFlow.status === 'DRAFT' ? 'Resume Draft' : 'Open Dashboard'}</span>
             </Button>
 
             {selectedFlow.status !== 'DRAFT' && (
@@ -364,7 +371,7 @@ export default function OrganiserHomePage() {
                   router.push(`/f/${slug}`);
                 }}
               >
-                View Public Page
+                <span>View Public Page</span>
               </Button>
             )}
 
@@ -379,8 +386,8 @@ export default function OrganiserHomePage() {
                   setSelectedFlow(null);
                 }}
               >
-                <Copy className="h-4 w-4" />
-                Copy public link
+                <Copy className="h-4 w-4 shrink-0" />
+                <span>Copy public link</span>
               </Button>
             )}
 
@@ -390,7 +397,7 @@ export default function OrganiserHomePage() {
               loading={duplicateMutation.isPending}
               onClick={() => duplicateMutation.mutate(selectedFlow.id)}
             >
-              Duplicate as Draft
+              <span>Duplicate as Draft</span>
             </Button>
 
             {(selectedFlow.status === 'ACTIVE' || selectedFlow.status === 'PAUSED') && (
@@ -402,13 +409,13 @@ export default function OrganiserHomePage() {
               >
                 {selectedFlow.status === 'ACTIVE' ? (
                   <>
-                    <PauseCircle className="h-4 w-4" />
-                    Pause contributions
+                    <PauseCircle className="h-4 w-4 shrink-0" />
+                    <span>Pause contributions</span>
                   </>
                 ) : (
                   <>
-                    <PlayCircle className="h-4 w-4" />
-                    Resume contributions
+                    <PlayCircle className="h-4 w-4 shrink-0" />
+                    <span>Resume contributions</span>
                   </>
                 )}
               </Button>
@@ -420,8 +427,8 @@ export default function OrganiserHomePage() {
                 className="w-full"
                 onClick={() => setConfirmDeleteFlow(selectedFlow)}
               >
-                <Trash2 className="h-4 w-4" />
-                Delete Draft
+                <Trash2 className="h-4 w-4 shrink-0" />
+                <span>Delete Draft</span>
               </Button>
             )}
           </div>
@@ -432,7 +439,7 @@ export default function OrganiserHomePage() {
         open={Boolean(confirmDeleteFlow)}
         onOpenChange={(open) => !open && setConfirmDeleteFlow(null)}
         title="Delete this draft?"
-        description="Drafts with no contributions can be removed permanently. This cannot be undone."
+        description="Drafts with no contributions can be removed permanently. This action cannot be undone."
         confirmLabel="Delete Draft"
         loading={deleteDraftMutation.isPending}
         onConfirm={() => confirmDeleteFlow && deleteDraftMutation.mutate(confirmDeleteFlow.id)}

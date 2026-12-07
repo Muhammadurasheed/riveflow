@@ -17,7 +17,7 @@ import type { SupportedCurrency } from '@/lib/money';
 type PublicClearanceDto = components['schemas']['PublicClearanceDto'];
 
 export const metadata: Metadata = {
-  title: 'Clearance Certificate — RiveFlow',
+  title: 'Clearance Certificate | RiveFlow',
   robots: { index: false, follow: false },
 };
 

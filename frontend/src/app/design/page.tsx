@@ -340,7 +340,7 @@ export default function DesignGalleryPage() {
             <EmptyState
               imageKey="e6Offline"
               title="You appear offline"
-              description="Check your connection—your money and drafts are safe."
+              description="Check your connection. Saved drafts and balances remain intact."
             />
             <ErrorBoundaryView onRetry={() => showToast('Retried cleanly')} />
           </div>
@@ -361,7 +361,7 @@ export default function DesignGalleryPage() {
         <p className="text-sm leading-relaxed text-ink-600">
           Contributors always see the resolved institution or individual name alongside a masked
           account number before sending a single kobo. That means hospital bills go directly to
-          the hospital—never an unverified stranger account.
+          the hospital, never an unverified personal account.
         </p>
       </ResponsiveSheet>
 

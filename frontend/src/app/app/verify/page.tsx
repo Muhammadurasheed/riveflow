@@ -233,7 +233,7 @@ export default function TrustVerificationPage() {
 
             <Field
               label="Upload Document (JPG, PNG, WebP, or PDF max 10MB)"
-              hint="Stored encrypted (`REVIEWERS_ONLY` authenticated delivery) — never shown publicly."
+              hint="Stored encrypted with restricted reviewer delivery and never displayed publicly."
             >
               <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-surface-2 px-4 text-sm font-medium text-ink-950 hover:border-river-500">
                 <Upload className="h-4 w-4 text-river-700" />

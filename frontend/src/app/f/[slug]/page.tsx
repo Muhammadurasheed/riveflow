@@ -28,13 +28,13 @@ export async function generateMetadata({
   const flow = await fetchPublicFlow(slug);
   if (!flow) {
     return {
-      title: 'Flow not found — RiveFlow',
+      title: 'Flow not found | RiveFlow',
       robots: { index: false, follow: false },
     };
   }
 
   return {
-    title: `${flow.title} — RiveFlow`,
+    title: `${flow.title} | RiveFlow`,
     description: flow.story.slice(0, 140),
     robots: { index: false, follow: false },
     openGraph: {

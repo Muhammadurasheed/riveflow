@@ -197,7 +197,7 @@ export function RosterSheet({
                   <div className="space-y-1.5 text-danger">
                     <p className="flex items-center gap-1.5 font-semibold">
                       <AlertCircle className="h-4 w-4" />
-                      {preview.errors.length} row issue(s) — fix above and re-validate
+                      {preview.errors.length} row issue(s): fix above and re-validate
                     </p>
                     {preview.errors.map((e) => (
                       <p key={`${e.row}-${e.field}`}>

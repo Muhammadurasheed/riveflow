@@ -390,7 +390,7 @@ export default function AdminRiskConsolePage() {
                 >
                   <div>
                     <p className="font-semibold text-ink-950">
-                      {r.flowTitle} ({r.flowStatus}) — {r.reason}
+                      {r.flowTitle} ({r.flowStatus}): {r.reason}
                     </p>
                     <p className="text-xs text-ink-600">{r.details}</p>
                   </div>

@@ -27,38 +27,38 @@ import { RIVEFLOW_IMAGES } from '@/lib/images';
 const FAQS = [
   {
     q: 'Do contributors need to create an account or download an app?',
-    a: 'No. Anyone who taps your WhatsApp link or scans your QR pays in under a minute using bank transfer, card, Pay with Bank, or supported mobile money via Kora—zero signup required.',
+    a: 'No. Anyone who opens your Flow link or scans your QR code pays in under a minute via bank transfer, card, Pay with Bank, or supported mobile money powered by Kora, with zero signup required.',
   },
   {
     q: 'Can relatives abroad pay in USD, GHS, or KES while I receive Naira?',
-    a: 'Yes. Using Kora Dynamic Currency Conversion, contributors in supported countries can pay in their local currency while the Flow settles cleanly in your chosen target currency.',
+    a: 'Yes. Using Kora Dynamic Currency Conversion, contributors in supported markets pay in their local currency while your Flow settles cleanly in Naira.',
   },
   {
     q: 'Is RiveFlow a public crowdfunding site?',
-    a: 'No. There is no discovery feed, campaign search, or public leaderboard. Every Flow is private to the people you share the link or QR with.',
+    a: 'No. There is no public discovery feed, search index, or leaderboard. Every Flow stays private to the people who receive your direct link or QR code.',
   },
   {
-    q: 'How do contributors know the money reaches the right destination?',
-    a: 'Every payout destination is name-resolved through Kora before release and displayed (with masked account digits) on the public Flow page, alongside an immutable ledger and QR-verifiable receipts.',
+    q: 'How do contributors verify where their money settles?',
+    a: 'Every payout destination is name-resolved directly through Kora before funds can be released, displayed alongside masked account digits, an immutable public ledger, and QR-verifiable receipts.',
   },
 ];
 
+const DEMO_STEPS_MINOR = [34_000_000n, 36_000_000n, 38_000_000n] as const;
+
 export function LandingShowcase() {
-  const [demoRaised, setDemoRaised] = useState<bigint>(0n);
+  const [stepIdx, setStepIdx] = useState(0);
+  const demoRaised = DEMO_STEPS_MINOR[stepIdx];
+  const demoPct = Math.round(Number((demoRaised * 100n) / 50_000_000n));
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [payeeSheetOpen, setPayeeSheetOpen] = useState(false);
   const [showStickyMobileCta, setShowStickyMobileCta] = useState(false);
 
-  // Looping demo vessel (0 -> 68% every 8s per Blueprint §4 S1)
+  // Smooth live vessel pulse without resetting to ₦0
   useEffect(() => {
-    const startTimer = window.setTimeout(() => setDemoRaised(34_000_000n), 600);
     const interval = window.setInterval(() => {
-      setDemoRaised((prev) => (prev === 0n ? 34_000_000n : 0n));
-    }, 8000);
-    return () => {
-      window.clearTimeout(startTimer);
-      window.clearInterval(interval);
-    };
+      setStepIdx((prev) => (prev + 1) % DEMO_STEPS_MINOR.length);
+    }, 6000);
+    return () => window.clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -75,81 +75,88 @@ export function LandingShowcase() {
     <div className="min-h-screen bg-paper text-ink-950">
       {/* Top Navigation */}
       <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
           <RiveWordmark />
 
-          <nav aria-label="Primary navigation" className="flex items-center gap-1 sm:gap-2">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+            <a
+              href="#use-cases"
+              className="inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-medium text-ink-600 transition-colors hover:text-ink-950"
+            >
+              Use cases
+            </a>
+            <a
+              href="#how-it-works"
+              className="inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-medium text-ink-600 transition-colors hover:text-ink-950"
+            >
+              How it works
+            </a>
             <Link
               href="/fees"
-              className="hidden min-h-12 items-center px-3 text-sm font-medium text-ink-600 hover:text-ink-950 sm:inline-flex"
+              className="inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-medium text-ink-600 transition-colors hover:text-ink-950"
             >
               Fees
             </Link>
-            <Link
-              href="/design"
-              className="hidden min-h-12 items-center px-3 text-sm font-medium text-ink-600 hover:text-ink-950 md:inline-flex"
-            >
-              Design System
-            </Link>
+          </nav>
+
+          <div className="flex items-center gap-2">
             <Link
               href="/auth"
-              className="inline-flex min-h-12 items-center px-3 text-sm font-medium text-ink-950 hover:text-river-700"
+              className="inline-flex min-h-10 items-center px-3 text-sm font-medium text-ink-950 transition-colors hover:text-river-700"
             >
               Sign in
             </Link>
             <Link
-              href="/auth"
-              className="inline-flex min-h-12 items-center justify-center rounded-full bg-river-700 px-4 text-sm font-semibold text-white dark:text-[#071317] shadow-[var(--shadow-1)] hover:opacity-92 sm:px-5"
+              href="/auth?mode=signup"
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-river-700 px-4 text-sm font-semibold text-white dark:text-[#071317] shadow-[var(--shadow-1)] transition-opacity hover:opacity-92 sm:px-5"
             >
-              Start a Flow
+              Get started
             </Link>
-          </nav>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1120px] space-y-20 px-4 pt-8 pb-24 sm:px-6 md:pt-14">
+      <main className="mx-auto max-w-[1120px] space-y-24 px-4 pt-10 pb-24 sm:px-6 md:pt-16">
         {/* HERO SECTION */}
         <section className="grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-6">
-            <StatusPill tone="river" label="Built on Kora payment rails" />
+            <StatusPill tone="river" label="Powered by Kora payment rails" />
 
-            <h1 className="font-display text-[40px] leading-[44px] font-semibold tracking-[-0.02em] text-ink-950 sm:text-[54px] sm:leading-[58px]">
+            <h1 className="font-display text-[40px] leading-[1.08] font-bold tracking-[-0.03em] text-ink-950 sm:text-[54px]">
               Collect together. Prove everything.
             </h1>
 
             <p className="max-w-lg text-base leading-relaxed text-ink-600 sm:text-lg">
-              Create a dedicated payment pot in minutes—not a WhatsApp screenshot spreadsheet.
-              Friends and family pay in seconds, the payee is verified upfront, and every naira is
-              accounted for.
+              Launch a dedicated payment pot in minutes instead of managing screenshot spreadsheets. Contributors pay in seconds, destination accounts are verified upfront, and every naira is reconciled on a verifiable ledger.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
-                href="/auth"
-                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-river-700 px-7 text-base font-semibold text-white dark:text-[#071317] shadow-[var(--shadow-2)] hover:opacity-92"
+                href="/auth?mode=signup"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-river-700 px-7 text-sm font-semibold text-white dark:text-[#071317] shadow-[var(--shadow-2)] transition-opacity hover:opacity-92 sm:text-base"
               >
                 <span>Start a Flow</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </Link>
               <Link
                 href="#demo-vessel"
-                className="inline-flex min-h-13 items-center justify-center rounded-full border border-line bg-surface px-6 text-base font-semibold text-ink-950 shadow-[var(--shadow-1)] hover:bg-surface-2"
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-surface px-6 text-sm font-semibold text-ink-950 shadow-[var(--shadow-1)] transition-colors hover:bg-surface-2 sm:text-base"
               >
-                See a live example
+                See live example
               </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-ink-600">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-success" />
-                No contributor signup
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+                Zero contributor signup
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-river-700" />
-                Kora-resolved payee names
+                <ShieldCheck className="h-4 w-4 shrink-0 text-river-700" />
+                Kora-verified destination accounts
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <QrCode className="h-4 w-4 text-river-700" />
+                <QrCode className="h-4 w-4 shrink-0 text-river-700" />
                 Verifiable QR receipts
               </span>
             </div>
@@ -175,31 +182,31 @@ export function LandingShowcase() {
               />
             </div>
 
-            {/* Floating Kora-style Payment Notification Pill */}
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:mt-0">
-              <div className="rounded-[24px] border border-line bg-surface/95 p-4 shadow-[var(--shadow-3)] backdrop-blur-md lg:absolute lg:-bottom-10 lg:-left-6 lg:w-64">
+            {/* Clean Floating Vessel + Live Receipt Notification */}
+            <div className="mt-5 grid items-center gap-4 sm:grid-cols-2 lg:mt-0">
+              <div className="mx-auto w-[250px] lg:absolute lg:-bottom-12 lg:-left-6 lg:w-[248px]">
                 <FlowVessel
                   raisedMinor={demoRaised}
                   targetMinor={50_000_000n}
                   currency="NGN"
                   variant="pill"
-                  labelSuffix="Demo Pool · 68% filled"
+                  labelSuffix={`Demo Pool · ${demoPct}% filled`}
                 />
               </div>
 
-              <div className="rounded-2xl border border-line bg-ink-950 p-4 text-paper shadow-[var(--shadow-3)] lg:absolute lg:top-5 lg:-right-4 lg:w-64">
-                <div className="flex items-center justify-between text-[11px] opacity-75">
-                  <span className="inline-flex items-center gap-1 font-medium">
-                    <Sparkles className="h-3.5 w-3.5 text-sun" />
-                    Kora · Verified
+              <div className="rounded-2xl border border-white/10 bg-[#0B1A1F] p-4 text-[#F2F6F7] shadow-[var(--shadow-3)] lg:absolute lg:top-5 lg:-right-4 lg:w-64">
+                <div className="flex items-center justify-between text-[11px] opacity-80">
+                  <span className="inline-flex items-center gap-1 font-medium text-[#4CC3C8]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#F4A340]" />
+                    Kora Verified
                   </span>
                   <span>Just now</span>
                 </div>
-                <p className="mt-1.5 text-sm font-semibold">
-                  Payment received · <MoneyAmount minor={2_000_000n} currency="NGN" />
+                <p className="mt-1.5 text-sm font-semibold text-white">
+                  Payment settled · <MoneyAmount minor={2_000_000n} currency="NGN" />
                 </p>
-                <p className="mt-0.5 text-xs opacity-80">
-                  Paid via Bank Transfer · Receipt QR issued
+                <p className="mt-0.5 text-xs text-[#A9BDC3]">
+                  Bank Transfer · Receipt QR issued
                 </p>
               </div>
             </div>
@@ -254,14 +261,14 @@ export function LandingShowcase() {
           </div>
         </section>
 
-        {/* SECTION 1 — THREE WAYS PEOPLE PAY TOGETHER */}
-        <section className="space-y-6">
+        {/* SECTION 1: THREE WAYS PEOPLE PAY TOGETHER */}
+        <section id="use-cases" className="space-y-6">
           <div className="max-w-xl space-y-2">
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-              Three ways people pay together
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink-950 sm:text-3xl">
+              Three ways groups coordinate payments
             </h2>
             <p className="text-sm text-ink-600 sm:text-base">
-              Whether everyone owes a fixed share or you are pooling together for one milestone.
+              Built for fixed member shares as well as open milestone collections.
             </p>
           </div>
 
@@ -269,19 +276,19 @@ export function LandingShowcase() {
             {[
               {
                 title: 'Split',
-                desc: 'Known roster with equal or custom shares—rent, class dues, aso-ebi, group trips. Everyone tracks what is cleared.',
+                desc: 'Known member roster with equal or custom shares for rent, class dues, aso-ebi, and group travel. Everyone tracks clearance in real time.',
                 img: RIVEFLOW_IMAGES.i2aSplit,
                 soon: false,
               },
               {
                 title: 'Pool',
-                desc: 'Open contributions by link—hospital bills, family events, community projects, emergencies. Optional expected-guest list.',
+                desc: 'Open contributions by private link for hospital bills, family milestones, community infrastructure, and urgent relief, with optional pledges.',
                 img: RIVEFLOW_IMAGES.i2bPool,
                 soon: false,
               },
               {
                 title: 'Rotation (Ajo / Esusu)',
-                desc: 'Scheduled rotating contributions on the exact same verifiable ledger.',
+                desc: 'Scheduled rotating member payouts backed by the same verifiable ledger and Kora payee controls.',
                 img: RIVEFLOW_IMAGES.i2cRotation,
                 soon: true,
               },
@@ -314,10 +321,10 @@ export function LandingShowcase() {
           </div>
         </section>
 
-        {/* SECTION 2 — HOW IT WORKS (SCROLL-SNAP ON MOBILE) */}
-        <section className="space-y-6">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
-            How it works in three steps
+        {/* SECTION 2: HOW IT WORKS */}
+        <section id="how-it-works" className="space-y-6">
+          <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink-950 sm:text-3xl">
+            From setup to verified disbursement
           </h2>
 
           <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">

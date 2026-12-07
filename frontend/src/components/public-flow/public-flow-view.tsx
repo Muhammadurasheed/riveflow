@@ -175,7 +175,7 @@ export function PublicFlowView({
           <div className="flex items-center gap-3 rounded-2xl border border-sun/40 bg-sun/12 px-4 py-3 text-sm text-ink-950">
             <AlertTriangle className="h-5 w-5 shrink-0 text-sun" />
             <span>
-              <strong>Paused by organiser</strong> — new contributions are temporarily off.
+              <strong>Paused by organiser:</strong> new contributions are temporarily off.
             </span>
           </div>
         )}
@@ -183,7 +183,7 @@ export function PublicFlowView({
           <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm text-ink-950">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-ink-600" />
             <span>
-              <strong>Flow closed</strong> — archived for public transparency. Receipts remain verifiable.
+              <strong>Flow closed:</strong> archived for public transparency. Receipts remain verifiable.
             </span>
           </div>
         )}
@@ -191,7 +191,7 @@ export function PublicFlowView({
           <div className="flex items-center gap-3 rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             <span>
-              <strong>Under review</strong> — pay-ins and payouts are temporarily locked by Rive Ops.
+              <strong>Under review:</strong> pay-ins and payouts are temporarily paused by Rive Ops.
             </span>
           </div>
         )}
@@ -201,7 +201,7 @@ export function PublicFlowView({
             <div className="flex items-center gap-3 rounded-2xl border border-sun/40 bg-sun/12 px-4 py-3 text-xs text-ink-950">
               <CalendarClock className="h-4 w-4 shrink-0 text-sun" />
               <span>
-                Target date passed ({formatShortDate(flow.deadlineAt)}) —{' '}
+                Target date passed ({formatShortDate(flow.deadlineAt)}),{' '}
                 <strong>still open</strong> for late contributions.
               </span>
             </div>
@@ -292,8 +292,7 @@ export function PublicFlowView({
           <div className="rounded-[20px] border border-sun/35 bg-sun/10 p-4 text-xs text-ink-950">
             <StatusPill tone="warning" label="Payee verification pending" />
             <p className="mt-1.5 text-ink-600">
-              Funds stay safely inside RiveFlow ledger balances — payouts are blocked until
-              the organiser resolves a verified bank account.
+              Funds remain securely in RiveFlow ledger balances. Payouts are blocked until the organiser resolves a verified bank account.
             </p>
           </div>
         )}
@@ -448,7 +447,7 @@ export function PublicFlowView({
             <EmptyState
               imageKey="e2EmptyContributors"
               title="No contributions yet"
-              description="Be the first to pour into this vessel — your verified receipt arrives immediately."
+              description="No contributions recorded yet. Once confirmed, verified entries appear here immediately."
             />
           ) : (
             <div className="space-y-2.5">

@@ -33,10 +33,10 @@ export default function GlobalError({
           }}
         >
           <h1 style={{ fontSize: '22px', fontWeight: 700, margin: '0 0 10px' }}>
-            Something slipped on our side
+            Application error
           </h1>
           <p style={{ fontSize: '14px', color: '#3E5963', lineHeight: 1.5, margin: '0 0 20px' }}>
-            No payments or ledger records were harmed. Tap below to reload cleanly.
+            We encountered an unexpected error rendering this page. All ledger balances and pending records remain unaffected.
           </p>
           <button
             type="button"

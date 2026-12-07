@@ -265,7 +265,7 @@ export default function ShareHubPage() {
                 Social Flyers &amp; Printable PDFs
               </h2>
               <p className="text-xs text-ink-600">
-                Generated automatically over verified Flow info — contributor names never appear.
+                Generated automatically from verified Flow details. Contributor names never appear.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

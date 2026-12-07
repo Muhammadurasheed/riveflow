@@ -173,7 +173,7 @@ export function ReportSheet({
 
           <Field
             label="Your email or phone (optional)"
-            hint="Only seen by RiveFlow Trust & Safety if follow-up is needed — never shared with the organiser."
+            hint="Visible only to RiveFlow Trust & Safety for follow-up, never shared with the organiser."
           >
             <input
               type="text"

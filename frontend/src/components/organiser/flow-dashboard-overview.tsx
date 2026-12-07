@@ -72,7 +72,7 @@ export function FlowDashboardOverview({
           />
           <span>
             {sseLive
-              ? 'Real-time updates active — watching for payments'
+              ? 'Live updates connected, listening for incoming payments'
               : 'Periodic sync active'}
           </span>
         </div>

@@ -10,7 +10,7 @@ type PublicMemberPortalDto = components['schemas']['PublicMemberPortalDto'];
 type PublicFlowDto = components['schemas']['PublicFlowDto'];
 
 export const metadata: Metadata = {
-  title: 'Your Member Contribution Link — RiveFlow',
+  title: 'Member Contribution Link | RiveFlow',
   robots: { index: false, follow: false },
 };
 
