@@ -9,10 +9,11 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { AppLayout } from '@/components/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { ErrorBoundaryView } from '@/components/ui/error-boundary-view';
 import { FlowCardSkeleton } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { useToast } from '@/components/ui/toast';
-import { createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
+import { API_BASE_URL, createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
 
 export default function OrganiserAccountPage() {
   const router = useRouter();
@@ -20,6 +21,7 @@ export default function OrganiserAccountPage() {
   const {
     firebaseUser,
     profile,
+    profileError,
     idToken,
     loading: authLoading,
     refreshProfile,
@@ -60,10 +62,25 @@ export default function OrganiserAccountPage() {
     onError: (err) => showToast(extractApiError(err)),
   });
 
-  if (authLoading || !profile) {
+  if (authLoading || (!firebaseUser && !authLoading)) {
     return (
       <AppLayout>
         <FlowCardSkeleton />
+      </AppLayout>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <AppLayout>
+        <ErrorBoundaryView
+          title="Unable to load account details"
+          message={
+            profileError ??
+            `Could not sync your organiser profile with ${API_BASE_URL}. Wait a moment if the backend is waking up and retry.`
+          }
+          onRetry={() => void refreshProfile()}
+        />
       </AppLayout>
     );
   }

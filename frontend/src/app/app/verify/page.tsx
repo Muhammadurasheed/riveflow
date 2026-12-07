@@ -8,10 +8,11 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { AppLayout } from '@/components/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { ErrorBoundaryView } from '@/components/ui/error-boundary-view';
 import { FlowCardSkeleton } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { useToast } from '@/components/ui/toast';
-import { createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
+import { API_BASE_URL, createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
 
 const TIERS = [
   {
@@ -115,7 +116,27 @@ export default function TrustVerificationPage() {
     onError: (err) => showToast(extractApiError(err)),
   });
 
-  if (authLoading || verifyQuery.isLoading || !verifyQuery.data) {
+  if (authLoading || (!firebaseUser && !authLoading)) {
+    return (
+      <AppLayout>
+        <FlowCardSkeleton />
+      </AppLayout>
+    );
+  }
+
+  if (verifyQuery.isError) {
+    return (
+      <AppLayout>
+        <ErrorBoundaryView
+          title="Unable to load verification status"
+          message={`${extractApiError(verifyQuery.error)} (API: ${API_BASE_URL})`}
+          onRetry={() => void verifyQuery.refetch()}
+        />
+      </AppLayout>
+    );
+  }
+
+  if (verifyQuery.isLoading || !verifyQuery.data) {
     return (
       <AppLayout>
         <FlowCardSkeleton />

@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { createAuthedClient } from '@/lib/api/client';
+import { createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import {
   checkGoogleRedirectResult,
@@ -23,6 +23,7 @@ export type UserProfile = components['schemas']['UserProfileDto'];
 interface AuthContextValue {
   firebaseUser: FirebaseUser | null;
   profile: UserProfile | null;
+  profileError: string | null;
   idToken: string | null;
   loading: boolean;
   refreshProfile: () => Promise<UserProfile | null>;
@@ -32,6 +33,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   firebaseUser: null,
   profile: null,
+  profileError: null,
   idToken: null,
   loading: true,
   refreshProfile: async () => null,
@@ -41,6 +43,7 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [idToken, setIdToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -48,23 +51,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!fbUser) {
       setIdToken(null);
       setProfile(null);
+      setProfileError(null);
       return null;
     }
 
     const token = await fbUser.getIdToken();
     setIdToken(token);
+    setProfileError(null);
 
     try {
       const client = createAuthedClient(token);
-      const { data } = await client.GET('/auth/me');
-      if (data) {
-        setProfile(data);
-        return data;
-      }
-    } catch {
-      // Backend might be temporarily offline; keep firebase session
+      const res = await client.GET('/auth/me');
+      const data = await unwrapApi(res);
+      setProfile(data);
+      return data;
+    } catch (err) {
+      setProfile(null);
+      setProfileError(
+        extractApiError(
+          err,
+          'Could not reach RiveFlow API to sync your profile. Check backend status and retry.',
+        ),
+      );
+      return null;
     }
-    return null;
   }, []);
 
   useEffect(() => {
@@ -94,11 +104,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setFirebaseUser(null);
     setIdToken(null);
     setProfile(null);
+    setProfileError(null);
   }, []);
 
   return (
     <AuthContext.Provider
-      value={{ firebaseUser, profile, idToken, loading, refreshProfile, logout }}
+      value={{
+        firebaseUser,
+        profile,
+        profileError,
+        idToken,
+        loading,
+        refreshProfile,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

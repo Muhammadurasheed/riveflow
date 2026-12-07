@@ -70,7 +70,8 @@ export default function OrganiserHomePage() {
   } = useQuery({
     queryKey: ['my-flows', idToken],
     enabled: Boolean(idToken),
-    retry: 1,
+    retry: 2,
+    retryDelay: 3500,
     queryFn: async () => {
       if (!idToken) return [];
       const res = await createAuthedClient(idToken).GET('/flows');

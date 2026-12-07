@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  ArrowUpRight,
   LayoutGrid,
   LogOut,
   Plus,
@@ -18,6 +19,7 @@ import { cn } from '@/lib/utils';
 const BASE_NAV_ITEMS = [
   { href: '/app', label: 'Flows', Icon: LayoutGrid },
   { href: '/app/new', label: 'New Flow', Icon: Plus },
+  { href: '/app/payouts', label: 'Payouts', Icon: ArrowUpRight },
   { href: '/app/verify', label: 'Verification', Icon: ShieldCheck },
   { href: '/app/account', label: 'Account', Icon: User },
 ] as const;
@@ -118,12 +120,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
               key={href}
               href={href}
               className={cn(
-                'flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] font-medium',
+                'flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 px-1.5 py-1 text-[10px] font-medium',
                 active ? 'text-river-700 font-semibold' : 'text-ink-600',
               )}
             >
-              <Icon className="h-5 w-5" strokeWidth={1.75} />
-              <span>{label === 'Verification' ? 'Verify' : label}</span>
+              <Icon className="h-4.5 w-4.5" strokeWidth={1.75} />
+              <span>{label === 'Verification' ? 'Verify' : label === 'New Flow' ? 'New' : label}</span>
             </Link>
           );
         })}

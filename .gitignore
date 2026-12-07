@@ -19,6 +19,7 @@ credentials*.json
 
 # --- Proprietary Blueprints, Product Specs, Prompts & Reference Docs ---
 /RiveFlow — Product, Design & Build Blueprint.md
+/RiveFlow_Blueprints_copied.md
 /vr_blueprint.pdf
 /DESIGN.md
 /docs/RIVEFLOW_BLUEPRINT.md
