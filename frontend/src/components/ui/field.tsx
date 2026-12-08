@@ -16,25 +16,35 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const Field = forwardRef<HTMLInputElement, FieldProps>(
-  ({ id, label, error, hint, className, ...props }, ref) => {
+  ({ id, label, error, hint, required, className, children, ...props }, ref) => {
     const fieldId = id ?? label.toLowerCase().replace(/\s+/g, '-');
     return (
       <div className="space-y-1.5">
         <label htmlFor={fieldId} className="block text-sm font-medium text-ink-950">
           {label}
-        </label>
-        <input
-          ref={ref}
-          id={fieldId}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined}
-          className={cn(
-            'min-h-12 w-full rounded-[12px] border bg-surface px-3.5 text-sm text-ink-950 placeholder:text-ink-400 transition-colors focus:outline-none',
-            error ? 'border-danger' : 'border-line focus:border-river-700',
-            className,
+          {required && (
+            <span className="ml-0.5 text-danger" aria-hidden="true">
+              *
+            </span>
           )}
-          {...props}
-        />
+        </label>
+        {children !== undefined ? (
+          children
+        ) : (
+          <input
+            ref={ref}
+            id={fieldId}
+            required={required}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined}
+            className={cn(
+              'min-h-12 w-full rounded-[12px] border bg-surface px-3.5 text-sm text-ink-950 placeholder:text-ink-400 transition-colors focus:outline-none',
+              error ? 'border-danger' : 'border-line focus:border-river-700',
+              className,
+            )}
+            {...props}
+          />
+        )}
         {error ? (
           <p id={`${fieldId}-error`} className="text-xs font-medium text-danger">
             {error}

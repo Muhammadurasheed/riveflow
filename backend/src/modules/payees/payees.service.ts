@@ -95,19 +95,90 @@ function serializePayee(payee: Payee): PayeeResponseDto {
   };
 }
 
+export class InstitutionDirectoryItemDto {
+  @ApiProperty({ example: 'OPay Digital Services Limited (OPay)' })
+  name!: string;
+
+  @ApiProperty({ example: 'opay' })
+  slug!: string;
+
+  @ApiProperty({ example: '999992' })
+  code!: string;
+
+  @ApiProperty({ example: 'NG' })
+  country!: string;
+
+  @ApiProperty({ enum: ['BANK', 'MFB', 'MOBILE_MONEY'], example: 'MFB' })
+  kind!: 'BANK' | 'MFB' | 'MOBILE_MONEY';
+}
+
+const MFB_OR_DIGITAL_REGEX =
+  /microfinance|\bmfb\b|opay|paycom|kuda|moniepoint|palmpay|carbon|vfd|rubies|eyowo|fairmoney|mint|sparkle|brass|gomoney|alat/i;
+
+const DIRECTORY_CACHE_TTL_MS = 30 * 60 * 1000;
+
 @Injectable()
 export class PayeesService {
+  private readonly directoryCache = new Map<
+    string,
+    { items: InstitutionDirectoryItemDto[]; expiresAt: number }
+  >();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
   ) {}
 
-  listBanks(countryCode = 'NG') {
-    return this.payments.listBanks(countryCode);
+  async listBanks(countryCode = 'NG'): Promise<InstitutionDirectoryItemDto[]> {
+    const cc = countryCode.trim().toUpperCase() || 'NG';
+    const cacheKey = `bank:${cc}`;
+    const cached = this.directoryCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.items;
+    }
+
+    const raw = await this.payments.listBanks(cc);
+    const items: InstitutionDirectoryItemDto[] = raw
+      .map((item) => ({
+        name: item.name.trim(),
+        slug: item.slug,
+        code: item.code,
+        country: item.country || cc,
+        kind: (MFB_OR_DIGITAL_REGEX.test(item.name) ? 'MFB' : 'BANK') as 'MFB' | 'BANK',
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    this.directoryCache.set(cacheKey, {
+      items,
+      expiresAt: Date.now() + DIRECTORY_CACHE_TTL_MS,
+    });
+    return items;
   }
 
-  listMobileMoney(countryCode = 'KE') {
-    return this.payments.listMobileMoney(countryCode);
+  async listMobileMoney(countryCode = 'KE'): Promise<InstitutionDirectoryItemDto[]> {
+    const cc = countryCode.trim().toUpperCase() || 'KE';
+    const cacheKey = `momo:${cc}`;
+    const cached = this.directoryCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.items;
+    }
+
+    const raw = await this.payments.listMobileMoney(cc);
+    const items: InstitutionDirectoryItemDto[] = raw
+      .map((item) => ({
+        name: item.name.trim(),
+        slug: item.slug,
+        code: item.code,
+        country: item.country || cc,
+        kind: 'MOBILE_MONEY' as const,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    this.directoryCache.set(cacheKey, {
+      items,
+      expiresAt: Date.now() + DIRECTORY_CACHE_TTL_MS,
+    });
+    return items;
   }
 
   async getForFlow(flowId: string): Promise<PayeeResponseDto | null> {
@@ -143,8 +214,8 @@ export class PayeesService {
 
     const resolved =
       dto.rail === PayeeRail.MOBILE_MONEY
-        ? await this.payments.resolveMobileMoney(dto.bankCode, dto.accountNumber, dto.countryCode)
-        : await this.payments.resolveBankAccount(dto.bankCode, dto.accountNumber, dto.countryCode);
+        ? await this.payments.resolveMobileMoney(dto.bankCode, dto.accountNumber, dto.currency)
+        : await this.payments.resolveBankAccount(dto.bankCode, dto.accountNumber, dto.currency);
 
     const encSecret = process.env.PAYEE_ENCRYPTION_KEY ?? '';
     const accountNumberEnc = encryptAccountNumber(resolved.accountNumber, encSecret);

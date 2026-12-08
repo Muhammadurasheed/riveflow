@@ -211,10 +211,14 @@ model User {
   displayName String
   avatarUrl   String?
   phone       String?
-  kycTier     KycTier  @default(TIER_0)
-  role        UserRole @default(USER)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  kycTier                  KycTier   @default(TIER_0)
+  role                     UserRole  @default(USER)
+  payoutPinHash            String?
+  payoutPinUpdatedAt       DateTime?
+  payoutPinFailedAttempts  Int       @default(0)
+  payoutPinLockedUntil     DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 
   ownedFlows     Flow[]             @relation("FlowOwner")
   collaborations FlowCollaborator[]
@@ -239,6 +243,7 @@ model Flow {
   acceptedPaymentCurrencies String[]         @default(["NGN"])
   targetKobo                BigInt?
   deadlineAt                DateTime?
+  payoutLockedUntil         DateTime?
   deadlinePolicy            DeadlinePolicy   @default(NONE)
   status                    FlowStatus       @default(DRAFT)
   overTargetPolicy          OverTargetPolicy @default(KEEP_OPEN)
@@ -424,6 +429,7 @@ model PayoutRequest {
   cosignedById     String?
   cosignedBy       User?            @relation("PayoutCosignedBy", fields: [cosignedById], references: [id])
   failureReason    String?
+  scheduledFor     DateTime?
   createdAt        DateTime         @default(now())
   paidAt           DateTime?
 

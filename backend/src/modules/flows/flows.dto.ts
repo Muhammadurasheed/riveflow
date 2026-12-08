@@ -108,6 +108,11 @@ export class UpdateFlowDto {
   @IsDateString()
   deadlineAt?: string | null;
 
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2026-12-28T23:59:59.000Z' })
+  @IsOptional()
+  @IsDateString()
+  payoutLockedUntil?: string | null;
+
   @ApiPropertyOptional({ enum: DeadlinePolicy })
   @IsOptional()
   @IsEnum(DeadlinePolicy)
@@ -209,6 +214,9 @@ export class FlowResponseDto {
 
   @ApiPropertyOptional({ type: String, nullable: true })
   deadlineAt!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  payoutLockedUntil!: string | null;
 
   @ApiProperty({ enum: DeadlinePolicy })
   deadlinePolicy!: DeadlinePolicy;

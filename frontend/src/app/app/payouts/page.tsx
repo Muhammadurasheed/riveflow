@@ -1,13 +1,15 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Plus, ShieldCheck } from 'lucide-react';
+import { ArrowRight, LockKeyhole, Plus, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
 import { AppLayout } from '@/components/layouts/app-layout';
 import { FlowDashboardPayouts } from '@/components/organiser/flow-dashboard-payouts';
+import { PayoutPinSheet } from '@/components/organiser/payout-pin-sheet';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBoundaryView } from '@/components/ui/error-boundary-view';
 import { SelectField } from '@/components/ui/field';
@@ -22,6 +24,7 @@ export default function OrganiserPayoutsHubPage() {
   const router = useRouter();
   const { firebaseUser, profile, idToken, loading: authLoading } = useAuth();
   const [selectedFlowId, setSelectedFlowId] = useState<string>('');
+  const [pinSheetOpen, setPinSheetOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !firebaseUser) {
@@ -98,7 +101,16 @@ export default function OrganiserPayoutsHubPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setPinSheetOpen(true)}
+            >
+              <LockKeyhole className="h-4 w-4 text-river-700" />
+              {profile?.hasPayoutPin ? 'Change Payout PIN' : 'Set Payout PIN'}
+            </Button>
             <Link
               href="/app/verify"
               className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-ink-950 hover:bg-surface-2"
@@ -115,6 +127,25 @@ export default function OrganiserPayoutsHubPage() {
             </Link>
           </div>
         </div>
+
+        {profile && !profile.hasPayoutPin && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-river-500/25 bg-river-100/55 px-4 py-3">
+            <div className="flex items-start gap-2.5">
+              <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-river-700" />
+              <div>
+                <p className="text-sm font-semibold text-ink-950">
+                  Set your 4-digit Payout PIN before withdrawing
+                </p>
+                <p className="text-xs text-ink-600">
+                  Add a PIN once and authorise future disbursements smoothly.
+                </p>
+              </div>
+            </div>
+            <Button type="button" size="sm" variant="primary" onClick={() => setPinSheetOpen(true)}>
+              Create PIN
+            </Button>
+          </div>
+        )}
 
         {flowsQuery.isError ? (
           <ErrorBoundaryView
@@ -198,6 +229,12 @@ export default function OrganiserPayoutsHubPage() {
           </>
         )}
       </div>
+
+      <PayoutPinSheet
+        open={pinSheetOpen}
+        onOpenChange={setPinSheetOpen}
+        hasExistingPin={Boolean(profile?.hasPayoutPin)}
+      />
     </AppLayout>
   );
 }

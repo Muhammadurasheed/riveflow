@@ -33,8 +33,11 @@ export class PayoutsController {
   @UseGuards(FlowRoleGuard)
   @FlowRoles(FlowRole.OWNER, FlowRole.CO_ORGANISER, FlowRole.CO_SIGNER)
   @ApiOkResponse({ type: FlowPayoutsOverviewDto })
-  list(@Param('id') id: string): Promise<FlowPayoutsOverviewDto> {
-    return this.payoutsService.listFlowPayouts(id);
+  list(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<FlowPayoutsOverviewDto> {
+    return this.payoutsService.listFlowPayouts(id, user.id);
   }
 
   @Post('flows/:id/payouts')
@@ -80,6 +83,7 @@ export class PayoutsController {
       user.role,
       dto.simulateCrashAfterTransfer ?? false,
       flowId,
+      dto.payoutPin,
     );
   }
 

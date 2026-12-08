@@ -15,6 +15,7 @@ import {
 } from '@prisma/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { encryptAccountNumber } from '../src/common/crypto/account-cipher';
+import { hashPayoutPin } from '../src/common/crypto/pin-hash';
 import { EventBusService } from '../src/common/events/event-bus.service';
 import { StructuredLoggerService } from '../src/common/logger/structured-logger.service';
 import { PrismaService } from '../src/common/prisma/prisma.service';
@@ -41,7 +42,17 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
     process.env = { ...prevEnv };
   });
 
-  function buildHarness() {
+  function buildHarness(options?: {
+    hasPin?: boolean;
+    payoutLockedUntil?: Date | null;
+  }) {
+    const userState = {
+      id: 'owner-1',
+      payoutPinHash: options?.hasPin === false ? null : hashPayoutPin('2580'),
+      payoutPinFailedAttempts: 0,
+      payoutPinLockedUntil: null as Date | null,
+    };
+
     const flowState = {
       id: 'flow-pay-1',
       slug: 'hospital-bill-1',
@@ -52,6 +63,8 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
       cashRecordedKobo: 0n,
       releasedKobo: 0n,
       settledAvailableKobo: 1_000_000n, // only ₦10,000 settled (other ₦10,000 pending T+1 card!)
+      deadlineAt: null as Date | null,
+      payoutLockedUntil: options?.payoutLockedUntil ?? null,
       owner: { kycTier: KycTier.TIER_1 },
       collaborators: [],
       payee: {
@@ -92,6 +105,7 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
             approvedById: null,
             cosignedById: null,
             failureReason: null,
+            scheduledFor: null,
             paidAt: null,
             createdAt: new Date(),
             ...data,
@@ -131,6 +145,19 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
     });
 
     const prisma = {
+      user: {
+        findUnique: vi.fn(async () => ({ ...userState })),
+        update: vi.fn(async ({ data }: { data: Partial<typeof userState> }) => {
+          Object.assign(userState, data);
+          return { ...userState };
+        }),
+      },
+      auditLog: {
+        create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+          auditLogs.push(data);
+          return data;
+        }),
+      },
       flow: {
         findUnique: vi.fn(async () => ({
           ...flowState,
@@ -187,7 +214,7 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
       logger,
     );
 
-    return { flowState, payouts, ledgerEntries, payments, payoutsService, recovery };
+    return { userState, flowState, payouts, ledgerEntries, payments, payoutsService, recovery };
   }
 
   it('blocks payouts exceeding settledAvailableKobo (e.g. unsettled pending T+1 card funds)', async () => {
@@ -197,8 +224,62 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
       payoutsService.requestPayout('flow-pay-1', 'owner-1', {
         amountKobo: '1500000', // ₦15k requested when only ₦10k settled (₦10k card still pending)
         purpose: 'Theatre fee',
+        payoutPin: '2580',
       }),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('enforces Payout PIN setup, rejects invalid PINs with lockout, and blocks time-locked payouts', async () => {
+    // 1. User without a PIN set cannot request payouts
+    const unsetHarness = buildHarness({ hasPin: false });
+    await expect(
+      unsetHarness.payoutsService.requestPayout('flow-pay-1', 'owner-1', {
+        amountKobo: '500000',
+        purpose: 'Ward drugs',
+        payoutPin: '2580',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'PAYOUT_PIN_NOT_SET' } });
+
+    // 2. Five wrong PIN attempts trigger lockout
+    const lockHarness = buildHarness({ hasPin: true });
+    for (let i = 0; i < 4; i++) {
+      await expect(
+        lockHarness.payoutsService.requestPayout('flow-pay-1', 'owner-1', {
+          amountKobo: '500000',
+          purpose: 'Ward drugs',
+          payoutPin: '0000',
+        }),
+      ).rejects.toMatchObject({ response: { code: 'INVALID_PAYOUT_PIN' } });
+    }
+    await expect(
+      lockHarness.payoutsService.requestPayout('flow-pay-1', 'owner-1', {
+        amountKobo: '500000',
+        purpose: 'Ward drugs',
+        payoutPin: '0000',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'PAYOUT_PIN_LOCKED' } });
+
+    // 3. Flow payout lock blocks immediate release until scheduled on/after unlock
+    const futureLock = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const scheduleHarness = buildHarness({ hasPin: true, payoutLockedUntil: futureLock });
+    await expect(
+      scheduleHarness.payoutsService.requestPayout('flow-pay-1', 'owner-1', {
+        amountKobo: '500000',
+        purpose: 'Early withdrawal test',
+        payoutPin: '2580',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'PAYOUT_TIME_LOCKED' } });
+
+    const scheduledReq = await scheduleHarness.payoutsService.requestPayout('flow-pay-1', 'owner-1', {
+      amountKobo: '500000',
+      purpose: 'Scheduled release test',
+      payoutPin: '2580',
+      scheduledFor: futureLock.toISOString(),
+    });
+    expect(scheduledReq.scheduledFor).toBe(futureLock.toISOString());
+    await expect(
+      scheduleHarness.payoutsService.executePayoutSaga(scheduledReq.id, 'admin-1', UserRole.ADMIN),
+    ).rejects.toMatchObject({ response: { code: 'PAYOUT_TIME_LOCKED' } });
   });
 
   it('rejects crash simulation flag when disabled or in production', async () => {
@@ -206,6 +287,7 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
     const created = await payoutsService.requestPayout('flow-pay-1', 'owner-1', {
       amountKobo: '800000',
       purpose: 'Deposit payment',
+      payoutPin: '2580',
     });
 
     process.env.NODE_ENV = 'production';
@@ -221,6 +303,7 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
     const req = await payoutsService.requestPayout('flow-pay-1', 'owner-1', {
       amountKobo: '1000000', // ₦10,000 settled available
       purpose: 'Surgeon advance deposit',
+      payoutPin: '2580',
     });
 
     vi.spyOn(payments, 'getMerchantBalances').mockResolvedValue({
@@ -292,6 +375,7 @@ describe('Phase 6 Payout Saga, Settlement Checks & Crash Recovery', () => {
     const req = await payoutsService.requestPayout('flow-pay-1', 'owner-1', {
       amountKobo: '500000',
       purpose: 'Lab tests payment',
+      payoutPin: '2580',
     });
 
     vi.spyOn(payments, 'getMerchantBalances').mockResolvedValue({

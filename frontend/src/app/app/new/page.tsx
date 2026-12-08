@@ -18,6 +18,10 @@ import { PayeeCard } from '@/components/riveflow/payee-card';
 import { ResponsiveSheet } from '@/components/riveflow/responsive-sheet';
 import { StepWizardShell } from '@/components/riveflow/step-wizard-shell';
 import { FlowPreviewPhone } from '@/components/wizard/flow-preview-phone';
+import {
+  InstitutionCombobox,
+  type InstitutionOption,
+} from '@/components/wizard/institution-combobox';
 import { RosterSheet } from '@/components/wizard/roster-sheet';
 import { AmountInput } from '@/components/ui/amount-input';
 import { Button } from '@/components/ui/button';
@@ -34,6 +38,46 @@ import { cn } from '@/lib/utils';
 type FlowDto = components['schemas']['FlowResponseDto'];
 type MemberDto = components['schemas']['MemberResponseDto'];
 type PayeeDto = components['schemas']['PayeeResponseDto'];
+
+const PAYOUT_DESTINATIONS = [
+  {
+    id: 'NG_BANK',
+    countryCode: 'NG',
+    currency: 'NGN',
+    rail: 'BANK_ACCOUNT' as const,
+    label: 'Nigeria (Banks & MFBs)',
+  },
+  {
+    id: 'KE_BANK',
+    countryCode: 'KE',
+    currency: 'KES',
+    rail: 'BANK_ACCOUNT' as const,
+    label: 'Kenya (Bank Account)',
+  },
+  {
+    id: 'KE_MOMO',
+    countryCode: 'KE',
+    currency: 'KES',
+    rail: 'MOBILE_MONEY' as const,
+    label: 'Kenya (Mobile Money)',
+  },
+  {
+    id: 'GH_MOMO',
+    countryCode: 'GH',
+    currency: 'GHS',
+    rail: 'MOBILE_MONEY' as const,
+    label: 'Ghana (Mobile Money)',
+  },
+  {
+    id: 'ZA_BANK',
+    countryCode: 'ZA',
+    currency: 'ZAR',
+    rail: 'BANK_ACCOUNT' as const,
+    label: 'South Africa (Bank Account)',
+  },
+] as const;
+
+type PayoutDestinationId = (typeof PAYOUT_DESTINATIONS)[number]['id'];
 
 const STEP_TITLES = [
   'Choose Flow type',
@@ -114,15 +158,20 @@ function CreateWizardContent() {
   const [passcode, setPasscode] = useState('');
 
   // Step 5 Payee + Co-signer
-  const [countryCode, setCountryCode] = useState<'NG' | 'KE' | 'GH'>('NG');
-  const [bankCode, setBankCode] = useState('058');
+  const [payoutDestId, setPayoutDestId] = useState<PayoutDestinationId>('NG_BANK');
+  const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
-  const [banks, setBanks] = useState<Array<{ name: string; code: string }>>([]);
-  const [banksError, setBanksError] = useState<string | null>(null);
+  const [institutions, setInstitutions] = useState<InstitutionOption[]>([]);
+  const [institutionsLoading, setInstitutionsLoading] = useState(false);
+  const [institutionsError, setInstitutionsError] = useState<string | null>(null);
+  const [institutionsReloadKey, setInstitutionsReloadKey] = useState(0);
   const [resolvingPayee, setResolvingPayee] = useState(false);
   const [cosignerEmail, setCosignerEmail] = useState('');
   const [proofFileName, setProofFileName] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+
+  const selectedDestination =
+    PAYOUT_DESTINATIONS.find((d) => d.id === payoutDestId) ?? PAYOUT_DESTINATIONS[0];
 
   const autosaveTimer = useRef<number | null>(null);
 
@@ -166,8 +215,13 @@ function CreateWizardContent() {
           setTitle(loaded.title === 'Untitled Flow' ? '' : loaded.title);
           setStory(loaded.story);
           setCurrency((loaded.currency as SupportedCurrency) || 'NGN');
-          setHasTarget(loaded.targetKobo !== null);
-          if (loaded.targetKobo) setTargetMinor(loaded.targetKobo);
+          if (initialFlowId) {
+            setHasTarget(loaded.targetKobo !== null);
+            if (loaded.targetKobo) setTargetMinor(loaded.targetKobo);
+          } else {
+            // Keep Pool target goal enabled by default so organisers immediately see and set their goal amount
+            setHasTarget(true);
+          }
           setDeadlinePolicy(loaded.deadlinePolicy);
           setDeadlineDate(loaded.deadlineAt ? loaded.deadlineAt.slice(0, 10) : '');
           setOverTargetPolicy(loaded.overTargetPolicy);
@@ -190,35 +244,61 @@ function CreateWizardContent() {
     };
   }, [idToken, initialFlowId, initialCategory, showToast]);
 
-  // Load Kora banks when entering Step 5
+  // Load Kora banks / MFBs / Mobile Money operators when entering Step 5
   useEffect(() => {
     if (step !== 5 || !idToken) return;
     let active = true;
-    setBanksError(null);
+    setInstitutionsLoading(true);
+    setInstitutionsError(null);
 
-    createAuthedClient(idToken)
-      .GET('/payees/banks', { params: { query: { countryCode } } })
-      .then(async (res) => {
+    const client = createAuthedClient(idToken);
+    const req =
+      selectedDestination.rail === 'MOBILE_MONEY'
+        ? client.GET('/payees/mobile-money', {
+            params: { query: { countryCode: selectedDestination.countryCode } },
+          })
+        : client.GET('/payees/banks', {
+            params: { query: { countryCode: selectedDestination.countryCode } },
+          });
+
+    req
+      .then((res) => {
         if (!active) return;
-        if (!res.response.ok) {
-          const body = await res.response.clone().json().catch(() => null);
-          setBanksError(extractApiError(body, 'Kora keys not yet active in this environment. You can complete payee setup later.'));
+        if (!res.response.ok || !res.data) {
+          setInstitutions([]);
+          setInstitutionsError(
+            extractApiError(
+              res.error,
+              'Could not load the verified institution list right now. Tap retry.',
+            ),
+          );
           return;
         }
-        const list = ((await res.response.clone().json().catch(() => [])) as Array<{ name: string; code: string }>) ?? [];
-        setBanks(list);
-        if (list.length > 0 && !list.some((b) => b.code === bankCode)) {
-          setBankCode(list[0].code);
-        }
+        const list = res.data as InstitutionOption[];
+        setInstitutions(list);
+        setBankCode((current) =>
+          list.some((item) => item.code === current) ? current : (list[0]?.code ?? ''),
+        );
       })
       .catch(() => {
-        if (active) setBanksError('Could not load banks yet. You can verify the destination account later.');
+        if (!active) return;
+        setInstitutions([]);
+        setInstitutionsError('Could not load banks yet. Check connection and tap retry.');
+      })
+      .finally(() => {
+        if (active) setInstitutionsLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [step, countryCode, idToken, bankCode]);
+  }, [
+    step,
+    selectedDestination.countryCode,
+    selectedDestination.rail,
+    idToken,
+    institutionsReloadKey,
+  ]);
 
   const persistPatch = useCallback(
     async (patch: components['schemas']['UpdateFlowDto']) => {
@@ -311,15 +391,15 @@ function CreateWizardContent() {
   }, [step, title, story, flowType, members.length, hasTarget, targetMinor]);
 
   const handleResolvePayee = async () => {
-    if (!flow || !idToken || accountNumber.trim().length < 6) return;
+    if (!flow || !idToken || !bankCode || accountNumber.trim().length < 6) return;
     setResolvingPayee(true);
     try {
       const res = await createAuthedClient(idToken).POST('/flows/{id}/payee/resolve', {
         params: { path: { id: flow.id } },
         body: {
-          rail: countryCode === 'GH' ? 'MOBILE_MONEY' : 'BANK_ACCOUNT',
-          countryCode,
-          currency: countryCode === 'NG' ? 'NGN' : countryCode === 'KE' ? 'KES' : 'GHS',
+          rail: selectedDestination.rail,
+          countryCode: selectedDestination.countryCode,
+          currency: selectedDestination.currency,
           bankCode,
           accountNumber: accountNumber.trim(),
         },
@@ -595,8 +675,8 @@ function CreateWizardContent() {
           <div className="space-y-5">
             {flowType === 'POOL' && (
               <Switch
-                label="Set a target amount"
-                description="Turn off for an open-ended pot with no fixed cap."
+                label="Set a target goal amount"
+                description="Leave on to show progress toward your goal. Turn off for an open-ended pot."
                 checked={hasTarget}
                 onCheckedChange={setHasTarget}
               />
@@ -604,7 +684,7 @@ function CreateWizardContent() {
 
             {(hasTarget || flowType === 'SPLIT') && (
               <AmountInput
-                label={`Target amount (${currency})`}
+                label={`Amount you want to raise (${currency})`}
                 valueMinor={targetMinor}
                 onChangeMinor={setTargetMinor}
                 currency={currency}
@@ -819,53 +899,54 @@ function CreateWizardContent() {
                 <StatusPill tone="river" label="Live Kora check" />
               </div>
 
-              {banksError && (
-                <p className="rounded-xl bg-sun/12 p-3 text-xs text-ink-950">{banksError}</p>
-              )}
-
               <SelectField
-                label="Payout country"
-                value={countryCode}
-                onChange={(e) => setCountryCode(e.target.value as 'NG' | 'KE' | 'GH')}
+                label="Payout country & rail"
+                value={payoutDestId}
+                onChange={(e) => {
+                  setPayoutDestId(e.target.value as PayoutDestinationId);
+                  setBankCode('');
+                }}
               >
-                <option value="NG">Nigeria (Bank Account)</option>
-                <option value="KE">Kenya (Bank Account)</option>
-                <option value="GH">Ghana (Mobile Money)</option>
+                {PAYOUT_DESTINATIONS.map((dest) => (
+                  <option key={dest.id} value={dest.id}>
+                    {dest.label}
+                  </option>
+                ))}
               </SelectField>
 
-              {banks.length > 0 ? (
-                <SelectField
-                  label="Select bank"
-                  value={bankCode}
-                  onChange={(e) => setBankCode(e.target.value)}
-                >
-                  {banks.map((b) => (
-                    <option key={b.code} value={b.code}>
-                      {b.name}
-                    </option>
-                  ))}
-                </SelectField>
-              ) : (
-                <Field
-                  label="Bank or operator code"
-                  value={bankCode}
-                  onChange={(e) => setBankCode(e.target.value)}
-                  placeholder="058"
-                />
-              )}
+              <InstitutionCombobox
+                label={
+                  selectedDestination.rail === 'MOBILE_MONEY'
+                    ? 'Mobile money operator'
+                    : 'Bank or Microfinance Bank (MFB)'
+                }
+                items={institutions}
+                value={bankCode}
+                onChange={setBankCode}
+                loading={institutionsLoading}
+                error={institutionsError}
+                onRetry={() => setInstitutionsReloadKey((k) => k + 1)}
+                isMobileMoney={selectedDestination.rail === 'MOBILE_MONEY'}
+              />
 
               <Field
-                label={countryCode === 'GH' ? 'Mobile money number' : '10-digit account number'}
+                label={
+                  selectedDestination.rail === 'MOBILE_MONEY'
+                    ? 'Mobile money phone number'
+                    : '10-digit account number'
+                }
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
-                placeholder="0123456789"
+                placeholder={
+                  selectedDestination.rail === 'MOBILE_MONEY' ? '0241234567' : '0123456789'
+                }
               />
 
               <Button
                 variant="secondary"
                 className="w-full"
                 loading={resolvingPayee}
-                disabled={accountNumber.trim().length < 6}
+                disabled={!bankCode || accountNumber.trim().length < 6}
                 onClick={() => void handleResolvePayee()}
               >
                 Verify account name with Kora

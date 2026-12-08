@@ -36,6 +36,22 @@ export interface paths {
         patch: operations["UsersController_updateMe"];
         trace?: never;
     };
+    "/users/me/payout-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["UsersController_setPayoutPin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me/verification": {
         parameters: {
             query?: never;
@@ -1101,12 +1117,38 @@ export interface components {
              * @enum {string}
              */
             role: "USER" | "ADMIN";
+            /** @example false */
+            hasPayoutPin: boolean;
+            payoutPinUpdatedAt?: string | null;
         };
         UpdateMeDto: {
             /** @example Rasheed Yekini */
             displayName?: string;
             /** @example +2348012345678 */
             phone?: string;
+        };
+        SetPayoutPinDto: {
+            /**
+             * @description 4-digit numeric payout PIN
+             * @example 2580
+             */
+            pin: string;
+            /**
+             * @description Confirm 4-digit payout PIN
+             * @example 2580
+             */
+            confirmPin: string;
+            /**
+             * @description Required when changing an existing PIN
+             * @example 1234
+             */
+            currentPin?: string;
+        };
+        SetPayoutPinResponseDto: {
+            /** @example true */
+            hasPayoutPin: boolean;
+            /** @example 2026-12-08T02:00:00.000Z */
+            payoutPinUpdatedAt: string;
         };
         VerificationStatusDto: {
             /** @enum {string} */
@@ -1210,6 +1252,7 @@ export interface components {
             acceptedPaymentCurrencies: string[];
             targetKobo?: string | null;
             deadlineAt?: string | null;
+            payoutLockedUntil?: string | null;
             /** @enum {string} */
             deadlinePolicy: "NONE" | "SOFT_REMINDER" | "HARD_STOP";
             /** @enum {string} */
@@ -1265,6 +1308,8 @@ export interface components {
             targetKobo?: string | null;
             /** @example 2026-12-28T23:59:59.000Z */
             deadlineAt?: string | null;
+            /** @example 2026-12-28T23:59:59.000Z */
+            payoutLockedUntil?: string | null;
             /** @enum {string} */
             deadlinePolicy?: "NONE" | "SOFT_REMINDER" | "HARD_STOP";
             /** @enum {string} */
@@ -1848,6 +1893,7 @@ export interface components {
             approvedById?: string | null;
             cosignedById?: string | null;
             failureReason?: string | null;
+            scheduledFor?: string | null;
             createdAt: string;
             paidAt?: string | null;
         };
@@ -1864,6 +1910,9 @@ export interface components {
             /** @enum {string} */
             ownerKycTier: "TIER_0" | "TIER_1" | "TIER_2";
             crashHarnessEnabled: boolean;
+            hasPayoutPin: boolean;
+            payoutLockedUntil?: string | null;
+            flowDeadlineAt?: string | null;
             payee?: components["schemas"]["PayeeResponseDto"] | null;
             payouts: components["schemas"]["PayoutRequestResponseDto"][];
         };
@@ -1875,6 +1924,16 @@ export interface components {
             amountKobo: string;
             /** @example Deposit for hospital theatre booking */
             purpose: string;
+            /**
+             * @description Organiser 4-digit Payout Transaction PIN
+             * @example 2580
+             */
+            payoutPin: string;
+            /**
+             * @description Optional future release timestamp
+             * @example 2026-12-28T23:59:59.000Z
+             */
+            scheduledFor?: string | null;
             /** @example [] */
             proofDocumentIds?: string[];
         };
@@ -1884,6 +1943,11 @@ export interface components {
              * @example false
              */
             simulateCrashAfterTransfer?: boolean;
+            /**
+             * @description Organiser 4-digit Payout PIN (required for organiser self-execution)
+             * @example 2580
+             */
+            payoutPin?: string;
         };
         RecoveryRunResultDto: {
             scanned: number;
@@ -1905,6 +1969,21 @@ export interface components {
             payeeMasked: string;
             payeeBank?: string | null;
             paidAt?: string | null;
+        };
+        InstitutionDirectoryItemDto: {
+            /** @example OPay Digital Services Limited (OPay) */
+            name: string;
+            /** @example opay */
+            slug: string;
+            /** @example 999992 */
+            code: string;
+            /** @example NG */
+            country: string;
+            /**
+             * @example MFB
+             * @enum {string}
+             */
+            kind: "BANK" | "MFB" | "MOBILE_MONEY";
         };
         ResolvePayeeDto: {
             /**
@@ -2191,6 +2270,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserProfileDto"];
+                };
+            };
+        };
+    };
+    UsersController_setPayoutPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPayoutPinDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetPayoutPinResponseDto"];
                 };
             };
         };
@@ -3427,7 +3529,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["InstitutionDirectoryItemDto"][];
+                };
             };
         };
     };
@@ -3446,7 +3550,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["InstitutionDirectoryItemDto"][];
+                };
             };
         };
     };

@@ -8,7 +8,12 @@ import {
   FlowRoles,
 } from '../../common/decorators/auth.decorators';
 import { FlowRoleGuard } from '../../common/guards/flow-role.guard';
-import { PayeeResponseDto, PayeesService, ResolvePayeeDto } from './payees.service';
+import {
+  InstitutionDirectoryItemDto,
+  PayeeResponseDto,
+  PayeesService,
+  ResolvePayeeDto,
+} from './payees.service';
 
 @ApiTags('payees')
 @ApiBearerAuth()
@@ -18,13 +23,17 @@ export class PayeesController {
 
   @Get('payees/banks')
   @ApiQuery({ name: 'countryCode', required: false, example: 'NG' })
-  listBanks(@Query('countryCode') countryCode = 'NG') {
+  @ApiOkResponse({ type: [InstitutionDirectoryItemDto] })
+  listBanks(@Query('countryCode') countryCode = 'NG'): Promise<InstitutionDirectoryItemDto[]> {
     return this.payeesService.listBanks(countryCode);
   }
 
   @Get('payees/mobile-money')
   @ApiQuery({ name: 'countryCode', required: false, example: 'GH' })
-  listMobileMoney(@Query('countryCode') countryCode = 'GH') {
+  @ApiOkResponse({ type: [InstitutionDirectoryItemDto] })
+  listMobileMoney(
+    @Query('countryCode') countryCode = 'GH',
+  ): Promise<InstitutionDirectoryItemDto[]> {
     return this.payeesService.listMobileMoney(countryCode);
   }
 

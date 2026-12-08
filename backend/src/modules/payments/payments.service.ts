@@ -538,25 +538,35 @@ export class PaymentsService {
     };
   }
 
+  private normalizeResolveCurrency(code: string): string {
+    const upper = code.trim().toUpperCase();
+    if (upper === 'NG') return 'NGN';
+    if (upper === 'KE') return 'KES';
+    if (upper === 'GH') return 'GHS';
+    if (upper === 'ZA') return 'ZAR';
+    return upper;
+  }
+
   async listBanks(countryCode = 'NG'): Promise<KoraBankItem[]> {
     return this.requestKora<KoraBankItem[]>(
-      `/merchant/api/v1/misc/banks?countryCode=${encodeURIComponent(countryCode)}`,
-      { method: 'GET' },
+      `/merchant/api/v1/misc/banks?countryCode=${encodeURIComponent(countryCode.trim().toUpperCase())}`,
+      { method: 'GET', usePublicKey: true },
     );
   }
 
   async listMobileMoney(countryCode = 'KE'): Promise<KoraMobileMoneyItem[]> {
     return this.requestKora<KoraMobileMoneyItem[]>(
-      `/merchant/api/v1/misc/mobile-money?countryCode=${encodeURIComponent(countryCode)}`,
-      { method: 'GET' },
+      `/merchant/api/v1/misc/mobile-money?countryCode=${encodeURIComponent(countryCode.trim().toUpperCase())}`,
+      { method: 'GET', usePublicKey: true },
     );
   }
 
   async resolveBankAccount(
     bankCode: string,
     accountNumber: string,
-    countryCode = 'NG',
+    currencyOrCountry = 'NGN',
   ): Promise<ResolvedPayeeAccount> {
+    const currency = this.normalizeResolveCurrency(currencyOrCountry);
     const data = await this.requestKora<{
       bank_name: string;
       bank_code: string;
@@ -564,7 +574,7 @@ export class PaymentsService {
       account_name: string;
     }>('/merchant/api/v1/misc/banks/resolve', {
       method: 'POST',
-      body: { bank: bankCode, account: accountNumber, currency: countryCode },
+      body: { bank: bankCode, account: accountNumber, currency },
     });
 
     return {
@@ -578,8 +588,9 @@ export class PaymentsService {
   async resolveMobileMoney(
     mobileMoneyCode: string,
     phoneNumber: string,
-    countryCode = 'GH',
+    currencyOrCountry = 'GHS',
   ): Promise<ResolvedPayeeAccount> {
+    const currency = this.normalizeResolveCurrency(currencyOrCountry);
     const data = await this.requestKora<{
       mobile_money_operator: string;
       mobile_money_code: string;
@@ -587,7 +598,7 @@ export class PaymentsService {
       account_name: string;
     }>('/merchant/api/v1/misc/mobile-money/resolve', {
       method: 'POST',
-      body: { mobileMoneyCode, phoneNumber, currency: countryCode },
+      body: { mobileMoneyCode, phoneNumber, currency },
     });
 
     return {

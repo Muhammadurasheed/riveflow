@@ -1,12 +1,13 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { Award, ExternalLink, LogOut, Save, ShieldCheck, User } from 'lucide-react';
+import { Award, ExternalLink, LockKeyhole, LogOut, Save, ShieldCheck, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
 import { AppLayout } from '@/components/layouts/app-layout';
+import { PayoutPinSheet } from '@/components/organiser/payout-pin-sheet';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { ErrorBoundaryView } from '@/components/ui/error-boundary-view';
@@ -30,6 +31,7 @@ export default function OrganiserAccountPage() {
 
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
+  const [pinSheetOpen, setPinSheetOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !firebaseUser) {
@@ -153,6 +155,36 @@ export default function OrganiserAccountPage() {
           </Button>
         </section>
 
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-line bg-surface p-6 shadow-[var(--shadow-1)]">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-river-100 text-river-700">
+              <LockKeyhole className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-ink-950">Payout Transaction PIN</h2>
+                <StatusPill
+                  tone={profile.hasPayoutPin ? 'success' : 'warning'}
+                  label={profile.hasPayoutPin ? 'Active' : 'Not set'}
+                />
+              </div>
+              <p className="mt-1 text-xs text-ink-600">
+                {profile.hasPayoutPin
+                  ? 'Every disbursement requires your 4-digit security PIN.'
+                  : 'Create a 4-digit PIN before requesting payouts to your verified bank account.'}
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant={profile.hasPayoutPin ? 'secondary' : 'primary'}
+            size="sm"
+            onClick={() => setPinSheetOpen(true)}
+          >
+            {profile.hasPayoutPin ? 'Change PIN' : 'Create Payout PIN'}
+          </Button>
+        </section>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <Link
             href="/app/verify"
@@ -190,6 +222,12 @@ export default function OrganiserAccountPage() {
           </Link>
         )}
       </div>
+
+      <PayoutPinSheet
+        open={pinSheetOpen}
+        onOpenChange={setPinSheetOpen}
+        hasExistingPin={profile.hasPayoutPin}
+      />
     </AppLayout>
   );
 }

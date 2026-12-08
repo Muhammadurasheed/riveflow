@@ -17,6 +17,7 @@ import {
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { decryptAccountNumber } from '../../common/crypto/account-cipher';
+import { verifyUserPayoutPinOrThrow } from '../../common/crypto/pin-hash';
 import { StructuredLoggerService } from '../../common/logger/structured-logger.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { LedgerService } from '../ledger/ledger.service';
@@ -54,6 +55,7 @@ export function serializePayout(p: PayoutRequest): PayoutRequestResponseDto {
     approvedById: p.approvedById,
     cosignedById: p.cosignedById,
     failureReason: p.failureReason,
+    scheduledFor: p.scheduledFor ? p.scheduledFor.toISOString() : null,
     createdAt: p.createdAt.toISOString(),
     paidAt: p.paidAt ? p.paidAt.toISOString() : null,
   };
@@ -75,16 +77,24 @@ export class PayoutsService {
     private readonly logger: StructuredLoggerService,
   ) {}
 
-  async listFlowPayouts(flowId: string): Promise<FlowPayoutsOverviewDto> {
-    const flow = await this.prisma.flow.findUnique({
-      where: { id: flowId },
-      include: {
-        payee: true,
-        owner: { select: { kycTier: true } },
-        collaborators: { select: { role: true } },
-        payoutRequests: { orderBy: { createdAt: 'desc' }, take: 50 },
-      },
-    });
+  async listFlowPayouts(flowId: string, actorId?: string): Promise<FlowPayoutsOverviewDto> {
+    const [flow, actor] = await Promise.all([
+      this.prisma.flow.findUnique({
+        where: { id: flowId },
+        include: {
+          payee: true,
+          owner: { select: { kycTier: true } },
+          collaborators: { select: { role: true } },
+          payoutRequests: { orderBy: { createdAt: 'desc' }, take: 50 },
+        },
+      }),
+      actorId
+        ? this.prisma.user.findUnique({
+            where: { id: actorId },
+            select: { payoutPinHash: true },
+          })
+        : Promise.resolve(null),
+    ]);
 
     if (!flow) {
       throw new NotFoundException({ code: 'FLOW_NOT_FOUND', message: 'Flow not found.' });
@@ -111,6 +121,9 @@ export class PayoutsService {
       hasCosigner: flow.collaborators.some((c) => c.role === FlowRole.CO_SIGNER),
       ownerKycTier: flow.owner.kycTier,
       crashHarnessEnabled: isDemoCrashHarnessEnabled(),
+      hasPayoutPin: Boolean(actor?.payoutPinHash),
+      payoutLockedUntil: flow.payoutLockedUntil ? flow.payoutLockedUntil.toISOString() : null,
+      flowDeadlineAt: flow.deadlineAt ? flow.deadlineAt.toISOString() : null,
       payee: flow.payee
         ? {
             id: flow.payee.id,
@@ -221,6 +234,30 @@ export class PayoutsService {
       });
     }
 
+    await verifyUserPayoutPinOrThrow(this.prisma, actorId, dto.payoutPin);
+
+    const parsedSchedule = dto.scheduledFor ? new Date(dto.scheduledFor) : null;
+    if (parsedSchedule && Number.isNaN(parsedSchedule.getTime())) {
+      throw new BadRequestException({
+        code: 'INVALID_SCHEDULE_DATE',
+        message: 'Provide a valid scheduled payout date and time.',
+      });
+    }
+
+    const nowMs = Date.now();
+    const effectiveSchedule =
+      parsedSchedule && parsedSchedule.getTime() > nowMs ? parsedSchedule : null;
+
+    if (flow.payoutLockedUntil && flow.payoutLockedUntil.getTime() > nowMs) {
+      const lockDate = flow.payoutLockedUntil;
+      if (!effectiveSchedule || effectiveSchedule.getTime() < lockDate.getTime()) {
+        throw new ConflictException({
+          code: 'PAYOUT_TIME_LOCKED',
+          message: `Payouts on this Flow are locked until ${lockDate.toLocaleString()}. Schedule your release for on or after that time, or unlock the schedule first.`,
+        });
+      }
+    }
+
     const hasCosigner = flow.collaborators.some((c) => c.role === FlowRole.CO_SIGNER);
     const initialStatus = hasCosigner
       ? PayoutStatus.AWAITING_COSIGN
@@ -238,6 +275,7 @@ export class PayoutsService {
           status: initialStatus,
           idempotencyKey,
           requestedById: actorId,
+          scheduledFor: effectiveSchedule,
         },
       });
 
@@ -251,6 +289,7 @@ export class PayoutsService {
             flowId: flow.id,
             amountKobo: amountMinor.toString(),
             status: initialStatus,
+            scheduledFor: effectiveSchedule?.toISOString() ?? null,
           },
         },
       });
@@ -313,6 +352,7 @@ export class PayoutsService {
     actorRole: UserRole,
     simulateCrashAfterTransfer = false,
     expectedFlowId?: string,
+    payoutPin?: string,
   ): Promise<PayoutRequestResponseDto> {
     if (simulateCrashAfterTransfer && !isDemoCrashHarnessEnabled()) {
       throw new ForbiddenException({
@@ -357,6 +397,24 @@ export class PayoutsService {
         code: 'ADMIN_APPROVAL_REQUIRED',
         message: 'This payout is queued for Rive Ops approval before disbursement.',
       });
+    }
+
+    const nowMs = Date.now();
+    if (existing.flow.payoutLockedUntil && existing.flow.payoutLockedUntil.getTime() > nowMs) {
+      throw new ConflictException({
+        code: 'PAYOUT_TIME_LOCKED',
+        message: `Payouts on this Flow are locked until ${existing.flow.payoutLockedUntil.toLocaleString()}.`,
+      });
+    }
+    if (existing.scheduledFor && existing.scheduledFor.getTime() > nowMs) {
+      throw new ConflictException({
+        code: 'PAYOUT_TIME_LOCKED',
+        message: `This payout is scheduled for ${existing.scheduledFor.toLocaleString()} and cannot be released early.`,
+      });
+    }
+
+    if (actorRole !== UserRole.ADMIN) {
+      await verifyUserPayoutPinOrThrow(this.prisma, actorId, payoutPin);
     }
 
     const settledBalance =

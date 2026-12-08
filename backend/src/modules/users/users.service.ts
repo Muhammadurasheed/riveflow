@@ -1,8 +1,12 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { KycTier, UserRole } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { v2 as cloudinary } from 'cloudinary';
+import {
+  hashPayoutPin,
+  verifyUserPayoutPinOrThrow,
+} from '../../common/crypto/pin-hash';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import type { DecodedFirebaseIdentity } from '../auth/firebase-admin.service';
 import { SignedUploadResponseDto } from '../documents/documents.service';
@@ -60,6 +64,32 @@ export class UpdateMeDto {
   phone?: string;
 }
 
+export class SetPayoutPinDto {
+  @ApiProperty({ example: '2580', description: '4-digit numeric payout PIN' })
+  @IsString()
+  @Matches(/^\d{4}$/, { message: 'Payout PIN must be exactly 4 digits.' })
+  pin!: string;
+
+  @ApiProperty({ example: '2580', description: 'Confirm 4-digit payout PIN' })
+  @IsString()
+  @Matches(/^\d{4}$/, { message: 'Confirm PIN must be exactly 4 digits.' })
+  confirmPin!: string;
+
+  @ApiPropertyOptional({ example: '1234', description: 'Required when changing an existing PIN' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}$/, { message: 'Current PIN must be 4 digits.' })
+  currentPin?: string;
+}
+
+export class SetPayoutPinResponseDto {
+  @ApiProperty({ example: true })
+  hasPayoutPin!: boolean;
+
+  @ApiProperty({ example: '2026-12-08T02:00:00.000Z' })
+  payoutPinUpdatedAt!: string;
+}
+
 export class UserProfileDto {
   @ApiProperty({ example: 'usr_123' })
   id!: string;
@@ -81,6 +111,12 @@ export class UserProfileDto {
 
   @ApiProperty({ enum: UserRole, example: UserRole.USER })
   role!: UserRole;
+
+  @ApiProperty({ example: false })
+  hasPayoutPin!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  payoutPinUpdatedAt!: string | null;
 }
 
 @Injectable()
@@ -110,6 +146,8 @@ export class UsersService {
       phone: user.phone,
       kycTier: user.kycTier,
       role: user.role,
+      hasPayoutPin: Boolean(user.payoutPinHash),
+      payoutPinUpdatedAt: user.payoutPinUpdatedAt ? user.payoutPinUpdatedAt.toISOString() : null,
     };
   }
 
@@ -123,6 +161,8 @@ export class UsersService {
       phone: user.phone,
       kycTier: user.kycTier,
       role: user.role,
+      hasPayoutPin: Boolean(user.payoutPinHash),
+      payoutPinUpdatedAt: user.payoutPinUpdatedAt ? user.payoutPinUpdatedAt.toISOString() : null,
     };
   }
 
@@ -143,6 +183,56 @@ export class UsersService {
       phone: user.phone,
       kycTier: user.kycTier,
       role: user.role,
+      hasPayoutPin: Boolean(user.payoutPinHash),
+      payoutPinUpdatedAt: user.payoutPinUpdatedAt ? user.payoutPinUpdatedAt.toISOString() : null,
+    };
+  }
+
+  async setPayoutPin(userId: string, dto: SetPayoutPinDto): Promise<SetPayoutPinResponseDto> {
+    if (dto.pin !== dto.confirmPin) {
+      throw new BadRequestException({
+        code: 'PIN_CONFIRMATION_MISMATCH',
+        message: 'Your two PIN entries do not match. Re-enter carefully.',
+      });
+    }
+
+    const existing = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { id: true, payoutPinHash: true },
+    });
+
+    const isUpdate = Boolean(existing.payoutPinHash);
+    if (isUpdate) {
+      await verifyUserPayoutPinOrThrow(this.prisma, userId, dto.currentPin);
+    }
+
+    const now = new Date();
+    const nextHash = hashPayoutPin(dto.pin);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          payoutPinHash: nextHash,
+          payoutPinUpdatedAt: now,
+          payoutPinFailedAttempts: 0,
+          payoutPinLockedUntil: null,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: userId,
+          action: isUpdate ? 'PAYOUT_PIN_CHANGED' : 'PAYOUT_PIN_SET',
+          entity: 'User',
+          entityId: userId,
+        },
+      });
+    });
+
+    return {
+      hasPayoutPin: true,
+      payoutPinUpdatedAt: now.toISOString(),
     };
   }
 

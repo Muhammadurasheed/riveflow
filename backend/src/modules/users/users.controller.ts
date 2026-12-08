@@ -1,9 +1,12 @@
 import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { IsString } from 'class-validator';
 import { AuthenticatedUser, CurrentUser } from '../../common/decorators/auth.decorators';
 import { SignedUploadResponseDto } from '../documents/documents.service';
 import {
+  SetPayoutPinDto,
+  SetPayoutPinResponseDto,
   SubmitKycTier2Dto,
   UpdateMeDto,
   UserProfileDto,
@@ -36,6 +39,16 @@ export class UsersController {
     @Body() dto: UpdateMeDto,
   ): Promise<UserProfileDto> {
     return this.usersService.updateMe(user.id, dto);
+  }
+
+  @Post('me/payout-pin')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOkResponse({ type: SetPayoutPinResponseDto })
+  setPayoutPin(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SetPayoutPinDto,
+  ): Promise<SetPayoutPinResponseDto> {
+    return this.usersService.setPayoutPin(user.id, dto);
   }
 
   @Get('me/verification')

@@ -8,6 +8,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsOptional,
   IsString,
   Matches,
@@ -28,6 +29,21 @@ export class RequestPayoutDto {
   @MaxLength(200)
   purpose!: string;
 
+  @ApiProperty({ example: '2580', description: 'Organiser 4-digit Payout Transaction PIN' })
+  @IsString()
+  @Matches(/^\d{4}$/, { message: 'Enter your 4-digit Payout PIN.' })
+  payoutPin!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '2026-12-28T23:59:59.000Z',
+    description: 'Optional future release timestamp',
+  })
+  @IsOptional()
+  @IsDateString()
+  scheduledFor?: string | null;
+
   @ApiPropertyOptional({ type: [String], example: [] })
   @IsOptional()
   @IsArray()
@@ -44,6 +60,15 @@ export class ExecutePayoutDto {
   @IsOptional()
   @IsBoolean()
   simulateCrashAfterTransfer?: boolean;
+
+  @ApiPropertyOptional({
+    example: '2580',
+    description: 'Organiser 4-digit Payout PIN (required for organiser self-execution)',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}$/, { message: 'Payout PIN must be 4 digits.' })
+  payoutPin?: string;
 }
 
 export class PayoutRequestResponseDto {
@@ -92,6 +117,9 @@ export class PayoutRequestResponseDto {
   @ApiPropertyOptional({ type: String, nullable: true })
   failureReason!: string | null;
 
+  @ApiPropertyOptional({ type: String, nullable: true })
+  scheduledFor!: string | null;
+
   @ApiProperty()
   createdAt!: string;
 
@@ -132,6 +160,15 @@ export class FlowPayoutsOverviewDto {
 
   @ApiProperty()
   crashHarnessEnabled!: boolean;
+
+  @ApiProperty()
+  hasPayoutPin!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  payoutLockedUntil!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  flowDeadlineAt!: string | null;
 
   @ApiPropertyOptional({ type: PayeeResponseDto, nullable: true })
   payee!: PayeeResponseDto | null;

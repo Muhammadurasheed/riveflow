@@ -45,6 +45,7 @@ function serializeFlow(flow: Flow): FlowResponseDto {
     acceptedPaymentCurrencies: flow.acceptedPaymentCurrencies,
     targetKobo: flow.targetKobo !== null ? flow.targetKobo.toString() : null,
     deadlineAt: flow.deadlineAt ? flow.deadlineAt.toISOString() : null,
+    payoutLockedUntil: flow.payoutLockedUntil ? flow.payoutLockedUntil.toISOString() : null,
     deadlinePolicy: flow.deadlinePolicy,
     status: flow.status,
     overTargetPolicy: flow.overTargetPolicy,
@@ -137,6 +138,11 @@ export class FlowsService {
       const prevDate = existing.deadlineAt ? existing.deadlineAt.getTime() : null;
       if (nextDate !== prevDate) changedLoggedFields.push('deadline');
     }
+    if (dto.payoutLockedUntil !== undefined) {
+      const nextLock = dto.payoutLockedUntil ? new Date(dto.payoutLockedUntil).getTime() : null;
+      const prevLock = existing.payoutLockedUntil ? existing.payoutLockedUntil.getTime() : null;
+      if (nextLock !== prevLock) changedLoggedFields.push('payout lock schedule');
+    }
     if (dto.deadlinePolicy !== undefined && dto.deadlinePolicy !== existing.deadlinePolicy) {
       changedLoggedFields.push('deadline rule');
     }
@@ -178,6 +184,12 @@ export class FlowsService {
               : dto.deadlineAt === null
                 ? null
                 : new Date(dto.deadlineAt),
+          payoutLockedUntil:
+            dto.payoutLockedUntil === undefined
+              ? undefined
+              : dto.payoutLockedUntil === null
+                ? null
+                : new Date(dto.payoutLockedUntil),
           deadlinePolicy: dto.deadlinePolicy,
           overTargetPolicy: dto.overTargetPolicy,
           minContributionKobo:
