@@ -668,7 +668,7 @@ export function FlowDashboardPayouts({
             valueMinor={amountMinor}
             onChangeMinor={setAmountMinor}
             currency={currency}
-            hint={`Available now: ${formatMoneyText(availableMinor, currency)}`}
+            hint={`Available now: ${formatMoneyText(availableMinor, currency)}${currency === 'NGN' ? ' · Minimum ₦1,000' : ''}`}
           />
 
           <Field

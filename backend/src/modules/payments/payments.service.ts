@@ -687,7 +687,6 @@ export class PaymentsService {
         body: JSON.stringify({
           reference: input.reference,
           destination,
-          notification_url: input.notificationUrl,
         }),
         signal: AbortSignal.timeout(15_000),
       });

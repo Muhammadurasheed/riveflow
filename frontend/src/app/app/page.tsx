@@ -167,7 +167,7 @@ export default function OrganiserHomePage() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         {/* Clean Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -240,7 +240,7 @@ export default function OrganiserHomePage() {
                 onAction={() => router.push('/app/new')}
               />
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
                 {filteredFlows.map((flow) => {
                   const target = flow.targetKobo ? BigInt(flow.targetKobo) : 0n;
                   const raised = BigInt(flow.raisedKobo || '0');
@@ -252,10 +252,10 @@ export default function OrganiserHomePage() {
                   return (
                     <article
                       key={flow.id}
-                      className="flex flex-col justify-between rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)]"
+                      className="flex min-w-0 w-full flex-col justify-between overflow-hidden rounded-[22px] border border-line bg-surface p-3.5 shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)] sm:p-4"
                     >
-                      <div className="flex items-start gap-3.5">
-                        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-surface-2">
+                      <div className="flex min-w-0 items-start gap-3 sm:gap-3.5">
+                        <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-2 sm:h-16 sm:w-24">
                           <Image
                             src={coverAsset.src}
                             alt={coverAsset.alt}
@@ -267,14 +267,14 @@ export default function OrganiserHomePage() {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 items-start justify-between gap-1.5 sm:gap-2">
                             <Link
                               href={
                                 flow.status === 'DRAFT'
                                   ? `/app/new?flowId=${flow.id}`
                                   : `/app/f/${flow.id}`
                               }
-                              className="truncate text-base font-semibold text-ink-950 hover:text-river-700"
+                              className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-950 hover:text-river-700 sm:text-base"
                             >
                               {flow.title}
                             </Link>
@@ -282,13 +282,13 @@ export default function OrganiserHomePage() {
                               type="button"
                               aria-label={`Actions for ${flow.title}`}
                               onClick={() => setSelectedFlow(flow)}
-                              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-600 hover:bg-surface-2"
+                              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-600 hover:bg-surface-2 sm:h-10 sm:w-10"
                             >
                               <MoreVertical className="h-4 w-4" />
                             </button>
                           </div>
 
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                             <StatusPill
                               tone={
                                 flow.status === 'ACTIVE'
@@ -301,7 +301,7 @@ export default function OrganiserHomePage() {
                               }
                               label={flow.status === 'UNDER_REVIEW' ? 'Under Review' : flow.type}
                             />
-                            <span className="text-xs text-ink-400 tabular-nums">
+                            <span className="truncate text-xs text-ink-400 tabular-nums">
                               {flow.acceptedPaymentCurrencies.join(' · ')}
                             </span>
                           </div>
@@ -314,7 +314,7 @@ export default function OrganiserHomePage() {
                           complete={target > 0n && raised >= target}
                           label={`${flow.title} progress`}
                         />
-                        <div className="flex items-baseline justify-between text-xs text-ink-600 tabular-nums">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs text-ink-600 tabular-nums">
                           <span className="font-semibold text-ink-950">
                             <MoneyAmount minor={raised} currency={currency} /> raised
                           </span>
