@@ -113,8 +113,9 @@ export function FlowDashboardPayouts({
   useEffect(() => {
     if (payoutsQuery.data) {
       setLockInputLocal(toLocalDateTimeInput(payoutsQuery.data.payoutLockedUntil));
+      void queryClient.invalidateQueries({ queryKey: ['my-flows'] });
     }
-  }, [payoutsQuery.data]);
+  }, [payoutsQuery.data, queryClient]);
 
   const lockMutation = useMutation({
     mutationFn: async (nextLockedUntilIso: string | null) => {
@@ -314,7 +315,7 @@ export function FlowDashboardPayouts({
         <StatCard
           label="Pending settlement"
           value={<MoneyAmount minor={pendingMinor} currency={currency} />}
-          sublabel="Card payments clear T+1 (24h)"
+          sublabel="Bank transfers settle instantly; cards clear T+1"
           className={pendingMinor > 0n ? 'border-sun/35 bg-sun/8' : undefined}
         />
         <StatCard

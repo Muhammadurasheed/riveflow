@@ -196,24 +196,43 @@ export class NotificationsService implements OnModuleInit {
     }
 
     try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: `RiveFlow <${fromEmail}>`,
-          to: [payload.recipientEmail],
-          subject: payload.subject,
-          html: payload.html,
-        }),
-        signal: AbortSignal.timeout(10_000),
-      });
+      const sendViaResend = async (senderEmail: string) =>
+        fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: `RiveFlow <${senderEmail}>`,
+            to: [payload.recipientEmail],
+            subject: payload.subject,
+            html: payload.html,
+          }),
+          signal: AbortSignal.timeout(10_000),
+        });
+
+      let res = await sendViaResend(fromEmail);
 
       if (!res.ok) {
         const text = await res.text();
-        throw new Error(`Resend HTTP ${res.status}: ${text}`);
+        if (
+          res.status === 403 &&
+          text.toLowerCase().includes('domain is not verified') &&
+          fromEmail !== 'onboarding@resend.dev'
+        ) {
+          this.logger.warn('resend_domain_unverified_fallback', {
+            fromEmail,
+            template: payload.template,
+          });
+          res = await sendViaResend('onboarding@resend.dev');
+          if (!res.ok) {
+            const fallbackText = await res.text();
+            throw new Error(`Resend HTTP ${res.status}: ${fallbackText}`);
+          }
+        } else {
+          throw new Error(`Resend HTTP ${res.status}: ${text}`);
+        }
       }
 
       if (payload.notificationId) {

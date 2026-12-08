@@ -48,7 +48,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const email = profile?.email ?? firebaseUser?.email ?? '';
 
   return (
-    <div className="min-h-screen bg-paper md:flex">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-paper md:flex">
       {/* Desktop Left Workspace Rail */}
       <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-surface md:px-4 md:py-5">
         <div className="px-1">
@@ -93,8 +93,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main workspace */}
-      <div className="flex-1 pb-24 md:pb-10">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-surface/92 px-4 py-2 backdrop-blur-md md:hidden">
+      <div className="min-w-0 flex-1 pb-24 md:pb-10">
+        <header className="sticky top-0 z-20 flex w-full items-center justify-between border-b border-line bg-surface/92 px-4 py-2 backdrop-blur-md md:hidden">
           <RiveWordmark href="/app" />
           <Link
             href="/app/new"

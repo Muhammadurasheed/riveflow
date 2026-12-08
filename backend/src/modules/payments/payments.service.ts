@@ -166,6 +166,11 @@ export class PaymentsService {
     return Boolean(key && key !== 'sk_test_replace_me');
   }
 
+  isTestMode(): boolean {
+    const key = process.env.KORA_SECRET_KEY?.trim() ?? '';
+    return key.startsWith('sk_test_');
+  }
+
   private getSecretKey(): string {
     const key = process.env.KORA_SECRET_KEY?.trim();
     if (!key || key === 'sk_test_replace_me') {
@@ -416,6 +421,21 @@ export class PaymentsService {
         ? (data.bank_transfer as Record<string, unknown>)
         : null;
 
+    const inferredMethod =
+      typeof data.payment_method === 'string' && data.payment_method.trim()
+        ? data.payment_method.toLowerCase()
+        : typeof data.channel === 'string' && data.channel.trim()
+          ? data.channel.toLowerCase()
+          : bankTransfer
+            ? 'bank_transfer'
+            : data.pay_with_bank
+              ? 'pay_with_bank'
+              : data.mobile_money
+                ? 'mobile_money'
+                : data.card
+                  ? 'card'
+                  : null;
+
     return {
       reference: String(data.reference ?? reference),
       status: String(data.status ?? '').toLowerCase(),
@@ -429,12 +449,7 @@ export class PaymentsService {
         typeof data.settlement_currency === 'string'
           ? data.settlement_currency.toUpperCase()
           : null,
-      paymentMethod:
-        typeof data.payment_method === 'string'
-          ? data.payment_method.toLowerCase()
-          : typeof data.channel === 'string'
-            ? data.channel.toLowerCase()
-            : null,
+      paymentMethod: inferredMethod,
       paymentEvent:
         bankTransfer && typeof bankTransfer.payment_event === 'string'
           ? bankTransfer.payment_event

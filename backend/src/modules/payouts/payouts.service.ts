@@ -7,12 +7,15 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  ContributionSource,
+  ContributionStatus,
   FlowRole,
   FlowStatus,
   KycTier,
   PayoutRequest,
   PayoutSagaState,
   PayoutStatus,
+  SettlementStatus,
   UserRole,
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
@@ -78,6 +81,45 @@ export class PayoutsService {
   ) {}
 
   async listFlowPayouts(flowId: string, actorId?: string): Promise<FlowPayoutsOverviewDto> {
+    const isTestMode = (process.env.KORA_SECRET_KEY?.trim() ?? '').startsWith('sk_test_');
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    // Promote any settled-but-pending Kora contributions (sandbox sk_test_ instant credit,
+    // instant channels, or T+1 matured live card payments) inside an atomic transaction.
+    await this.prisma.$transaction(async (tx) => {
+      const pendingRows = await tx.contribution.findMany({
+        where: {
+          flowId,
+          source: ContributionSource.KORA,
+          status: ContributionStatus.SUCCESS,
+          settlementStatus: SettlementStatus.PENDING_SETTLEMENT,
+          ...(isTestMode ? {} : { paidAt: { lte: twentyFourHoursAgo } }),
+        },
+        select: { id: true, netKobo: true },
+      });
+
+      if (pendingRows.length === 0) return;
+
+      const promotedIds = pendingRows.map((r) => r.id);
+      const claim = await tx.contribution.updateMany({
+        where: {
+          id: { in: promotedIds },
+          settlementStatus: SettlementStatus.PENDING_SETTLEMENT,
+        },
+        data: { settlementStatus: SettlementStatus.SETTLED },
+      });
+
+      if (claim.count > 0) {
+        const incrementMinor = pendingRows.reduce((acc, r) => acc + r.netKobo, 0n);
+        if (incrementMinor > 0n) {
+          await tx.flow.update({
+            where: { id: flowId },
+            data: { settledAvailableKobo: { increment: incrementMinor } },
+          });
+        }
+      }
+    });
+
     const [flow, actor] = await Promise.all([
       this.prisma.flow.findUnique({
         where: { id: flowId },
@@ -259,9 +301,11 @@ export class PayoutsService {
     }
 
     const hasCosigner = flow.collaborators.some((c) => c.role === FlowRole.CO_SIGNER);
+    // Once payee & KYC Tier 1/2 limits and Transaction PIN pass, flows without a co-signer
+    // are immediately APPROVED for organiser execution at any unlocked / scheduled time.
     const initialStatus = hasCosigner
       ? PayoutStatus.AWAITING_COSIGN
-      : PayoutStatus.REQUESTED;
+      : PayoutStatus.APPROVED;
     const idempotencyKey = `rfp_idem_${randomBytes(12).toString('hex')}`;
 
     const created = await this.prisma.$transaction(async (tx) => {

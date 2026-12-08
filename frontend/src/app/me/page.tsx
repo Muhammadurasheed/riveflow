@@ -236,8 +236,7 @@ function MeHistoryContent() {
             Magic link queued for {email}
           </div>
           <p className="text-xs text-ink-600">
-            Check your inbox for a one-time link valid for 30 minutes (or check backend server logs
-            if running locally without `RESEND_API_KEY`).
+            Check your inbox (and spam folder) for your one-time sign-in link. It expires after 30 minutes.
           </p>
         </div>
       ) : (

@@ -169,6 +169,7 @@ function CreateWizardContent() {
   const [cosignerEmail, setCosignerEmail] = useState('');
   const [proofFileName, setProofFileName] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
 
   const selectedDestination =
     PAYOUT_DESTINATIONS.find((d) => d.id === payoutDestId) ?? PAYOUT_DESTINATIONS[0];
@@ -300,61 +301,32 @@ function CreateWizardContent() {
     institutionsReloadKey,
   ]);
 
-  const persistPatch = useCallback(
-    async (patch: components['schemas']['UpdateFlowDto']) => {
-      if (!flow || !idToken) return;
-      setSaveStatus('Saving…');
-      const res = await createAuthedClient(idToken).PATCH('/flows/{id}', {
-        params: { path: { id: flow.id } },
-        body: patch,
-      });
-      if (res.response.ok && res.data) {
-        setFlow(res.data);
-        setSaveStatus('Draft saved');
-      } else {
-        setSaveStatus('Save paused');
-      }
-    },
-    [flow, idToken],
-  );
+  const flowId = flow?.id ?? null;
 
-  // Debounced autosave
-  useEffect(() => {
-    if (initializing || !flow || !idToken) return;
-    if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
-
-    autosaveTimer.current = window.setTimeout(() => {
-      const coverKey = COVER_OPTIONS.find((c) => c.category === category)?.key ?? 'i12CoverOther';
-      void persistPatch({
-        type: flowType,
-        category,
-        title: title.trim() || 'Untitled Flow',
-        story,
-        coverImageUrl: RIVEFLOW_IMAGES[coverKey].src,
-        currency,
-        acceptedPaymentCurrencies: acceptedCurrencies,
-        targetKobo: hasTarget ? targetMinor : null,
-        deadlinePolicy,
-        deadlineAt:
-          deadlinePolicy !== 'NONE' && deadlineDate
-            ? new Date(`${deadlineDate}T23:59:59.000Z`).toISOString()
-            : null,
-        overTargetPolicy,
-        feePayer,
-        ledgerVisibility,
-        showMessages,
-        showRoster,
-        passcode: passcode.trim() || null,
-      });
-    }, 550);
-
-    return () => {
-      if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
+  const buildCurrentPatch = useCallback((): components['schemas']['UpdateFlowDto'] => {
+    const coverKey = COVER_OPTIONS.find((c) => c.category === category)?.key ?? 'i12CoverOther';
+    return {
+      type: flowType,
+      category,
+      title: title.trim() || 'Untitled Flow',
+      story,
+      coverImageUrl: RIVEFLOW_IMAGES[coverKey].src,
+      currency,
+      acceptedPaymentCurrencies: acceptedCurrencies,
+      targetKobo: hasTarget ? targetMinor : null,
+      deadlinePolicy,
+      deadlineAt:
+        deadlinePolicy !== 'NONE' && deadlineDate
+          ? new Date(`${deadlineDate}T23:59:59.000Z`).toISOString()
+          : null,
+      overTargetPolicy,
+      feePayer,
+      ledgerVisibility,
+      showMessages,
+      showRoster,
+      passcode: passcode.trim() || null,
     };
   }, [
-    initializing,
-    flow,
-    idToken,
     flowType,
     category,
     title,
@@ -371,8 +343,45 @@ function CreateWizardContent() {
     showMessages,
     showRoster,
     passcode,
-    persistPatch,
   ]);
+
+  const persistPatch = useCallback(
+    async (patch: components['schemas']['UpdateFlowDto']) => {
+      if (!flowId || !idToken) return null;
+      setSaveStatus('Saving…');
+      try {
+        const res = await createAuthedClient(idToken).PATCH('/flows/{id}', {
+          params: { path: { id: flowId } },
+          body: patch,
+        });
+        if (res.response.ok && res.data) {
+          setFlow(res.data);
+          setSaveStatus('Draft saved');
+          return res.data;
+        }
+        setSaveStatus('Save paused');
+        return null;
+      } catch {
+        setSaveStatus('Save paused');
+        return null;
+      }
+    },
+    [flowId, idToken],
+  );
+
+  // Debounced autosave (depends on buildCurrentPatch + flowId, NOT flow object, so saving never loops)
+  useEffect(() => {
+    if (initializing || !flowId || !idToken) return;
+    if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
+
+    autosaveTimer.current = window.setTimeout(() => {
+      void persistPatch(buildCurrentPatch());
+    }, 550);
+
+    return () => {
+      if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
+    };
+  }, [initializing, flowId, idToken, buildCurrentPatch, persistPatch]);
 
   const stepMissingReason = useMemo(() => {
     if (step === 2) {
@@ -432,7 +441,14 @@ function CreateWizardContent() {
   const handlePublish = async () => {
     if (!flow || !idToken) return;
     setPublishing(true);
+    setPublishError(null);
     try {
+      if (autosaveTimer.current) {
+        window.clearTimeout(autosaveTimer.current);
+        autosaveTimer.current = null;
+      }
+      await persistPatch(buildCurrentPatch());
+
       const res = await createAuthedClient(idToken).POST('/flows/{id}/publish', {
         params: { path: { id: flow.id } },
       });
@@ -441,7 +457,9 @@ function CreateWizardContent() {
       setPublishConfirmOpen(false);
       setPublishedLive(true);
     } catch (err) {
-      showToast(extractApiError(err));
+      const msg = extractApiError(err, 'Could not publish this Flow yet. Check required fields.');
+      setPublishError(msg);
+      showToast(msg);
     } finally {
       setPublishing(false);
     }
@@ -481,7 +499,7 @@ function CreateWizardContent() {
         saveStatus={saveStatus}
         onBack={step > 1 ? () => setStep((s) => s - 1) : () => router.push('/app')}
         nextLabel={step === 6 ? 'Publish Flow' : 'Continue'}
-        nextDisabled={initializing || Boolean(stepMissingReason)}
+        nextDisabled={initializing}
         onNext={() => {
           if (stepMissingReason) {
             showToast(stepMissingReason);
@@ -490,6 +508,7 @@ function CreateWizardContent() {
           if (step < 6) {
             setStep((s) => s + 1);
           } else {
+            setPublishError(null);
             setPublishConfirmOpen(true);
           }
         }}
@@ -777,7 +796,14 @@ function CreateWizardContent() {
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl border border-line bg-surface p-4">
+            <div
+              className={cn(
+                'flex items-center justify-between gap-3 rounded-2xl border p-4',
+                flowType === 'SPLIT' && members.length === 0
+                  ? 'border-sun/55 bg-sun/12'
+                  : 'border-line bg-surface',
+              )}
+            >
               <div>
                 <p className="text-sm font-semibold text-ink-950">
                   {flowType === 'SPLIT'
@@ -785,7 +811,9 @@ function CreateWizardContent() {
                     : 'Expected contributors list (optional)'}
                 </p>
                 <p className="text-xs text-ink-600">
-                  {members.length} {members.length === 1 ? 'person' : 'people'} added
+                  {flowType === 'SPLIT' && members.length === 0
+                    ? 'Add at least 1 member to your Split roster before continuing.'
+                    : `${members.length} ${members.length === 1 ? 'person' : 'people'} added`}
                 </p>
               </div>
               <Button variant="secondary" size="sm" onClick={() => setRosterOpen(true)}>
@@ -1071,10 +1099,17 @@ function CreateWizardContent() {
           </Button>
         }
       >
-        <p className="text-sm leading-relaxed text-ink-600">
-          You can edit the story anytime. Changes to target amount, deadline, or privacy after the
-          first payment are automatically noted publicly in Updates so contributors stay informed.
-        </p>
+        <div className="space-y-3">
+          <p className="text-sm leading-relaxed text-ink-600">
+            You can edit the story anytime. Changes to target amount, deadline, or privacy after the
+            first payment are automatically noted publicly in Updates so contributors stay informed.
+          </p>
+          {publishError && (
+            <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-xs font-medium text-danger">
+              {publishError}
+            </p>
+          )}
+        </div>
       </ResponsiveSheet>
     </>
   );

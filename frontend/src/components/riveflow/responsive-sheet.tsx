@@ -31,7 +31,8 @@ function useIsDesktop(): boolean {
 }
 
 /**
- * Mobile (<768px): vaul bottom sheet with 40/70/92% snap points.
+ * Mobile (<768px): vaul auto-height bottom sheet (max 88dvh) so header, body & sticky footer
+ * never get clipped off-screen by fixed snap offsets.
  * Desktop (>=768px): 480px right side sheet with sticky footer & Esc/focus trap.
  */
 export function ResponsiveSheet({
@@ -41,7 +42,6 @@ export function ResponsiveSheet({
   description,
   children,
   footer,
-  snapPoints = [0.4, 0.7, 0.92],
 }: ResponsiveSheetProps) {
   const isDesktop = useIsDesktop();
 
@@ -49,10 +49,10 @@ export function ResponsiveSheet({
     return (
       <Dialog.Root open={open} onOpenChange={onOpenChange}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-950/35 backdrop-blur-[2px]" />
+          <Dialog.Overlay className="fixed inset-0 z-[60] bg-ink-950/35 backdrop-blur-[2px]" />
           <Dialog.Content
             className={cn(
-              'fixed top-0 right-0 z-50 flex h-full w-full max-w-[480px] flex-col border-l border-line bg-surface shadow-[var(--shadow-3)] focus:outline-none',
+              'fixed top-0 right-0 z-[60] flex h-full w-full max-w-[480px] flex-col border-l border-line bg-surface shadow-[var(--shadow-3)] focus:outline-none',
             )}
           >
             <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">
@@ -89,10 +89,10 @@ export function ResponsiveSheet({
   }
 
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange} snapPoints={snapPoints}>
+    <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-ink-950/40" />
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92vh] flex-col rounded-t-[28px] border-t border-line bg-surface shadow-[var(--shadow-3)] focus:outline-none">
+        <Drawer.Overlay className="fixed inset-0 z-[60] bg-ink-950/40" />
+        <Drawer.Content className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[88dvh] flex-col rounded-t-[28px] border-t border-line bg-surface shadow-[var(--shadow-3)] focus:outline-none">
           <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-line" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
             <div>

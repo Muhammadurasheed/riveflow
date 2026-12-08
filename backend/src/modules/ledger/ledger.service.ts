@@ -136,8 +136,12 @@ export class LedgerService {
       );
 
       // Idempotency guard #2: conditional status transition inside the locked tx.
+      // Bank transfers and Pay-with-Bank settle instantly; card payments clear T+1 (24h).
+      const isInstantChannel =
+        params.verified.paymentMethod === 'bank_transfer' ||
+        params.verified.paymentMethod === 'pay_with_bank';
       const isInstantSettlement =
-        params.verified.paymentMethod === 'bank_transfer' &&
+        isInstantChannel &&
         contribution.currency === 'NGN' &&
         contribution.paymentCurrency === 'NGN';
       const nextSettlementStatus = isInstantSettlement
