@@ -19,7 +19,6 @@ import { Switch } from '@/components/ui/switch';
 import { apiClient, extractApiError, unwrapApi } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import {
-  isInAppBrowser,
   loadKoraCheckoutScript,
   openKoraCheckoutModal,
   savePendingContribution,
@@ -124,12 +123,6 @@ export function ContributeSheet({
   const [quoting, setQuoting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open && !isInAppBrowser()) {
-      void loadKoraCheckoutScript();
-    }
-  }, [open]);
 
   // Fetch authoritative server fee & FX quote whenever amount or payment currency changes.
   useEffect(() => {
@@ -256,9 +249,11 @@ export function ContributeSheet({
         initiatedAt: new Date().toISOString(),
       });
 
-      // In social/messaging webviews (WhatsApp, IG, X, TikTok) popups/iframes can trap users,
-      // so always use full-page Kora Checkout Redirect.
-      if (isInAppBrowser() || !created.publicConfig.key) {
+      // Backend already initialized this transaction at /merchant/api/v1/charges/initialize
+      // and returned a fresh Kora checkoutUrl. Always navigate to created.checkoutUrl
+      // rather than calling Korapay.initialize() again with the same reference (which
+      // causes Kora Checkout Standard /core_arc/api/m/charges to reject with 400).
+      if (created.checkoutUrl) {
         window.location.assign(created.checkoutUrl);
         return;
       }
@@ -294,7 +289,7 @@ export function ContributeSheet({
         });
 
       if (!openedModal) {
-        window.location.assign(created.checkoutUrl);
+        setError('Could not launch Kora checkout right now. Please try again.');
       }
     } catch (err) {
       setError(extractApiError(err, 'Could not initialize Kora checkout right now.'));

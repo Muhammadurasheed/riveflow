@@ -70,7 +70,7 @@ export class ContributionsReconcilerService implements OnModuleInit {
     const pending = await this.prisma.contribution.findMany({
       where: {
         source: ContributionSource.KORA,
-        status: ContributionStatus.PENDING,
+        status: { in: [ContributionStatus.INITIATED, ContributionStatus.PENDING] },
         createdAt: { lt: threeMinsAgo },
       },
       orderBy: { createdAt: 'asc' },

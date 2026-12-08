@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   ContributionSource,
@@ -24,6 +25,7 @@ import {
 } from '../../common/money/money.math';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { effectiveVisibility } from '../../common/privacy/effective-visibility';
+import { LedgerService } from '../ledger/ledger.service';
 import { PaymentsService } from '../payments/payments.service';
 import {
   CreateContributionDto,
@@ -43,6 +45,7 @@ export class ContributionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
+    @Optional() private readonly ledger?: LedgerService,
   ) {}
 
   async quoteForFlow(
@@ -235,7 +238,7 @@ export class ContributionsService {
    * Safe status polling payload for S18 Processing screen (ZERO PII).
    */
   async getPublicContributionStatus(reference: string): Promise<PublicContributionStatusDto> {
-    const row = await this.prisma.contribution.findUnique({
+    let row = await this.prisma.contribution.findUnique({
       where: { reference },
       include: { flow: { select: { slug: true } } },
     });
@@ -244,6 +247,33 @@ export class ContributionsService {
         code: 'CONTRIBUTION_NOT_FOUND',
         message: 'Contribution reference not found.',
       });
+    }
+
+    if (
+      (row.status === ContributionStatus.INITIATED || row.status === ContributionStatus.PENDING) &&
+      row.source === ContributionSource.KORA &&
+      this.ledger &&
+      this.payments.hasConfiguredCredentials()
+    ) {
+      try {
+        const verified = await this.payments.verifyCharge(row.koraReference ?? row.reference);
+        if (verified.status === 'success') {
+          await this.ledger.confirmVerifiedKoraContribution({
+            reference: row.reference,
+            alternateReference: verified.reference,
+            verified,
+          });
+        } else if (verified.status === 'failed') {
+          await this.ledger.markKoraChargeFailed({ reference: row.reference });
+        }
+        row =
+          (await this.prisma.contribution.findUnique({
+            where: { reference },
+            include: { flow: { select: { slug: true } } },
+          })) ?? row;
+      } catch {
+        // Kora may still be processing; return current DB state cleanly for next poll tick
+      }
     }
 
     return {
