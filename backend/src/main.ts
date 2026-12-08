@@ -5,6 +5,7 @@ import { writeFileSync } from 'fs';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { buildAllowedOrigins } from './common/cors';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
 import { StructuredLoggerService } from './common/logger/structured-logger.service';
 
@@ -15,11 +16,18 @@ async function bootstrap(): Promise<void> {
     rawBody: true,
   });
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
 
-  const allowedOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000';
+  const allowedOrigins = buildAllowedOrigins(
+    process.env.FRONTEND_ORIGIN,
+    process.env.PUBLIC_APP_URL,
+  );
   app.enableCors({
-    origin: allowedOrigin,
+    origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'If-None-Match'],
@@ -53,7 +61,7 @@ async function bootstrap(): Promise<void> {
 
   const port = Number(process.env.PORT ?? 4000);
   await app.listen(port);
-  logger.log('backend_listening', { port, allowedOrigin });
+  logger.log('backend_listening', { port, allowedOrigins });
 }
 
 void bootstrap();
