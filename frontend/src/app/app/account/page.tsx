@@ -1,233 +1,80 @@
-'use client';
+"use client";
 
-import { useMutation } from '@tanstack/react-query';
-import { Award, ExternalLink, LockKeyhole, LogOut, Save, ShieldCheck, User } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/auth/auth-provider';
-import { AppLayout } from '@/components/layouts/app-layout';
-import { PayoutPinSheet } from '@/components/organiser/payout-pin-sheet';
-import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
-import { ErrorBoundaryView } from '@/components/ui/error-boundary-view';
-import { FlowCardSkeleton } from '@/components/ui/skeleton';
-import { StatusPill } from '@/components/ui/status-pill';
-import { useToast } from '@/components/ui/toast';
-import { API_BASE_URL, createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { KeyRound, Save, ShieldCheck, UserRound } from "lucide-react";
+import { AppShell, Button, Field, Loading, Notice } from "@/components/ui";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import type { components } from "@/lib/api/schema";
 
-export default function OrganiserAccountPage() {
+type Profile = components["schemas"]["UserProfileDto"];
+
+export default function AccountPage() {
   const router = useRouter();
-  const { showToast } = useToast();
-  const {
-    firebaseUser,
-    profile,
-    profileError,
-    idToken,
-    loading: authLoading,
-    refreshProfile,
-    logout,
-  } = useAuth();
-
-  const [displayName, setDisplayName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [pinSheetOpen, setPinSheetOpen] = useState(false);
+  const { user, ready } = useAuth();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!authLoading && !firebaseUser) {
-      router.replace('/auth?returnTo=/app/account');
-    }
-  }, [authLoading, firebaseUser, router]);
+    if (ready && !user) router.replace("/auth");
+    if (!user) return;
+    api.get<Profile>("/users/me").then(setProfile)
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Account details could not be loaded."))
+      .finally(() => setLoading(false));
+  }, [ready, user, router]);
 
-  useEffect(() => {
-    if (profile) {
-      setDisplayName(profile.displayName);
-      setPhone(profile.phone ?? '');
-    }
-  }, [profile]);
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      if (!idToken) throw new Error('Not signed in');
-      const res = await createAuthedClient(idToken).PATCH('/users/me', {
-        body: {
-          displayName: displayName.trim(),
-          phone: phone.trim() || undefined,
-        },
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    const values = new FormData(event.currentTarget);
+    try {
+      const updated = await api.patch<Profile>("/users/me", {
+        displayName: String(values.get("displayName") || "").trim(),
+        phone: String(values.get("phone") || "").trim(),
       });
-      return unwrapApi(res);
-    },
-    onSuccess: async () => {
-      await refreshProfile();
-      showToast('Account profile updated');
-    },
-    onError: (err) => showToast(extractApiError(err)),
-  });
-
-  if (authLoading || (!firebaseUser && !authLoading)) {
-    return (
-      <AppLayout>
-        <FlowCardSkeleton />
-      </AppLayout>
-    );
+      setProfile(updated); setNotice("Your account details are saved.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Account details could not be saved."); }
+    finally { setBusy(false); }
   }
 
-  if (!profile) {
-    return (
-      <AppLayout>
-        <ErrorBoundaryView
-          title="Unable to load account details"
-          message={
-            profileError ??
-            `Could not sync your organiser profile with ${API_BASE_URL}. Wait a moment if the backend is waking up and retry.`
-          }
-          onRetry={() => void refreshProfile()}
-        />
-      </AppLayout>
-    );
+  async function savePin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    const values = new FormData(event.currentTarget);
+    const pin = String(values.get("pin") || "");
+    const confirmPin = String(values.get("confirmPin") || "");
+    if (pin.length < 4 || pin.length > 8) { setError("Choose a payout PIN with 4 to 8 digits."); setBusy(false); return; }
+    if (pin !== confirmPin) { setError("The PINs do not match."); setBusy(false); return; }
+    try {
+      await api.post("/users/me/payout-pin", { pin, confirmPin, currentPin: String(values.get("currentPin") || "") || undefined });
+      setNotice("Your payout PIN is ready.");
+      event.currentTarget.reset();
+      const refreshed = await api.get<Profile>("/users/me");
+      setProfile(refreshed);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Payout PIN could not be saved."); }
+    finally { setBusy(false); }
   }
 
-  return (
-    <AppLayout>
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-river-700 uppercase">
-              Account Settings
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-semibold text-ink-950">
-              {profile.displayName}
-            </h1>
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => void logout().then(() => router.push('/'))}
-          >
-            <LogOut className="h-4 w-4" />
-            Sign out
-          </Button>
-        </div>
-
-        <section className="space-y-4 rounded-[24px] border border-line bg-surface p-6 shadow-[var(--shadow-1)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-ink-600">
-              <User className="h-4 w-4 text-river-700" />
-              <span>{profile.email}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <StatusPill tone="river" label={profile.kycTier.replace('_', ' ')} />
-              {profile.role === 'ADMIN' && <StatusPill tone="verified" label="ADMIN" />}
-            </div>
-          </div>
-
-          <Field label="Display name">
-            <input
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              maxLength={80}
-              className="min-h-12 w-full rounded-[12px] border border-line bg-surface px-3.5 text-sm text-ink-950"
-            />
-          </Field>
-
-          <Field label="Phone / WhatsApp number">
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+2348012345678"
-              maxLength={24}
-              className="min-h-12 w-full rounded-[12px] border border-line bg-surface px-3.5 text-sm text-ink-950"
-            />
-          </Field>
-
-          <Button
-            type="button"
-            variant="primary"
-            disabled={displayName.trim().length < 2}
-            loading={saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-          >
-            <Save className="h-4 w-4" />
-            Save Profile
-          </Button>
-        </section>
-
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-line bg-surface p-6 shadow-[var(--shadow-1)]">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-river-100 text-river-700">
-              <LockKeyhole className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-ink-950">Payout Transaction PIN</h2>
-                <StatusPill
-                  tone={profile.hasPayoutPin ? 'success' : 'warning'}
-                  label={profile.hasPayoutPin ? 'Active' : 'Not set'}
-                />
-              </div>
-              <p className="mt-1 text-xs text-ink-600">
-                {profile.hasPayoutPin
-                  ? 'Every disbursement requires your 4-digit security PIN.'
-                  : 'Create a 4-digit PIN before requesting payouts to your verified bank account.'}
-              </p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant={profile.hasPayoutPin ? 'secondary' : 'primary'}
-            size="sm"
-            onClick={() => setPinSheetOpen(true)}
-          >
-            {profile.hasPayoutPin ? 'Change PIN' : 'Create Payout PIN'}
-          </Button>
-        </section>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Link
-            href="/app/verify"
-            className="flex items-center justify-between rounded-[20px] border border-line bg-surface p-4 shadow-[var(--shadow-1)] hover:border-river-500"
-          >
-            <div>
-              <p className="font-semibold text-ink-950">Trust &amp; Limits</p>
-              <p className="text-xs text-ink-600">Upgrade KYC tier for higher payouts</p>
-            </div>
-            <Award className="h-5 w-5 text-river-700" />
-          </Link>
-
-          <Link
-            href="/me"
-            className="flex items-center justify-between rounded-[20px] border border-line bg-surface p-4 shadow-[var(--shadow-1)] hover:border-river-500"
-          >
-            <div>
-              <p className="font-semibold text-ink-950">Contributor History</p>
-              <p className="text-xs text-ink-600">View receipts or erase contributor PII</p>
-            </div>
-            <ExternalLink className="h-5 w-5 text-river-700" />
-          </Link>
-        </div>
-
-        {profile.role === 'ADMIN' && (
-          <Link
-            href="/admin"
-            className="flex items-center justify-between rounded-[20px] border border-river-500/35 bg-river-100/50 p-4 text-sm font-semibold text-river-700"
-          >
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5" />
-              Open Rive Ops Admin Console
-            </span>
-            <ExternalLink className="h-4 w-4" />
-          </Link>
-        )}
-      </div>
-
-      <PayoutPinSheet
-        open={pinSheetOpen}
-        onOpenChange={setPinSheetOpen}
-        hasExistingPin={profile.hasPayoutPin}
-      />
-    </AppLayout>
-  );
+  if (!ready || !user) return null;
+  if (loading) return <AppShell><Loading label="Loading your account" /></AppShell>;
+  return <AppShell>
+    <div className="page-intro"><div><h1>Keep your details up to date.</h1><p>Your details are used for fund updates and secure payouts.</p></div></div>
+    {error && <div style={{ marginBottom: 15 }}><Notice tone="error">{error}</Notice></div>}
+    {notice && <div style={{ marginBottom: 15 }}><Notice tone="success">{notice}</Notice></div>}
+    <div className="content-grid two">
+      <section className="card card-pad"><div className="card-title"><h2><span className="icon-text"><UserRound size={17} /> Profile</span></h2></div>
+        <form className="form-stack" onSubmit={(event) => void saveProfile(event)}><Field label="Display name" name="displayName" required value={profile?.displayName || ""} onChange={(value) => setProfile((current) => current ? { ...current, displayName: value } : current)} /><Field label="Email address" name="email" type="email" disabled value={profile?.email || user.email || ""} hint="Email is managed by your sign-in provider." /><Field label="Phone number" name="phone" type="tel" value={profile?.phone || ""} onChange={(value) => setProfile((current) => current ? { ...current, phone: value } : current)} /><Button type="submit" disabled={busy}><Save size={14} /> Save details</Button></form>
+      </section>
+      <section className="card card-pad"><div className="card-title"><h2><span className="icon-text"><ShieldCheck size={17} /> Trust and payouts</span></h2></div>
+        <div className="list-row"><span className="list-row-main"><strong>Verification level</strong><small>Higher levels may allow larger payouts</small></span><span className="list-row-end"><strong>{profile?.kycTier.replace("TIER_", "Tier ")}</strong></span></div>
+        <div className="list-row"><span className="list-row-main"><strong>Payout PIN</strong><small>Required before money can be sent</small></span><span className="list-row-end"><strong>{profile?.hasPayoutPin ? "Set" : "Not set"}</strong></span></div>
+        <div style={{ marginTop: 16 }}><Button href="/app/verify" variant="outline">Review verification</Button></div>
+        <div className="divider" />
+        <h3 style={{ margin: "0 0 15px", fontSize: 14 }}><span className="icon-text"><KeyRound size={16} /> {profile?.hasPayoutPin ? "Change payout PIN" : "Set a payout PIN"}</span></h3>
+        <form className="form-stack" onSubmit={(event) => void savePin(event)}>{profile?.hasPayoutPin && <Field label="Current PIN" name="currentPin" type="password" required />}<Field label="New PIN" name="pin" type="password" required placeholder="4 to 8 digits" /><Field label="Confirm new PIN" name="confirmPin" type="password" required placeholder="Enter it again" /><Button type="submit" disabled={busy}>{profile?.hasPayoutPin ? "Update PIN" : "Set payout PIN"}</Button></form>
+      </section>
+    </div>
+  </AppShell>;
 }

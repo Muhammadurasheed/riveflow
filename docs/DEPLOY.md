@@ -11,8 +11,9 @@
 5. **Production Blocker:** Before accepting real user funds, upgrade the Render service from `free` to **Starter ($7/mo)** so the API never sleeps or cold-restarts during webhooks or payouts.
 
 ## 2. Frontend Web on Vercel (`frontend/`)
-1. Import the GitHub repo in [Vercel](https://vercel.com/new).
-2. Set **Root Directory** to `frontend`.
-3. Framework Preset: **Next.js** (auto-detected).
-4. Add all `NEXT_PUBLIC_*` environment variables from `frontend/.env.example`, setting `NEXT_PUBLIC_API_URL` to your Render API URL (`https://<your-render-service>.onrender.com`).
-5. Copy the resulting Vercel URL into Render's `FRONTEND_ORIGIN` and `PUBLIC_APP_URL` env vars (so CORS allows your deployed web app).
+1. Keep the existing Vercel project to preserve its environment variables and credentials.
+2. Keep the existing **Root Directory** set to `frontend`.
+3. Keep the **Next.js** framework preset, Node.js version, and default build output.
+4. Keep the existing environment variables and Firebase web app values.
+5. Do not copy server credentials from `backend/.env` into the frontend environment.
+6. If the Vercel URL changes, update Render's `FRONTEND_ORIGIN` and `PUBLIC_APP_URL` values so CORS and payment return links use the new origin.

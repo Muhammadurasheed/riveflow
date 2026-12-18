@@ -1,25 +1,5 @@
-import Link from 'next/link';
-import { PublicLayout } from '@/components/layouts/public-layout';
-import { EmptyState } from '@/components/ui/empty-state';
+import { Button } from "@/components/ui";
 
-export default function NotFoundPage() {
-  return (
-    <PublicLayout>
-      <div className="py-10">
-        <EmptyState
-          imageKey="e5Error404"
-          title="This link doesn't lead anywhere."
-          description="Flows are private and reachable only by their exact link or QR code. Ask the person who sent it to share a fresh one."
-        />
-        <div className="mt-6 text-center">
-          <Link
-            href="/"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-river-700 px-6 text-sm font-semibold text-white dark:text-[#071317]"
-          >
-            Back to RiveFlow home
-          </Link>
-        </div>
-      </div>
-    </PublicLayout>
-  );
+export default function NotFound() {
+  return <main className="error-screen"><div className="empty-mark">404</div><h1>This page is not here.</h1><p>The link may have changed, or the page may have been removed.</p><Button href="/">Back to riveflow</Button></main>;
 }

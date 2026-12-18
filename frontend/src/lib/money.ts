@@ -61,6 +61,68 @@ export const CURRENCIES: Record<SupportedCurrency, CurrencyConfig> = {
   },
 };
 
+const moneyFormatters = new Map<string, Intl.NumberFormat>();
+
+export function formatMoney(
+  minor: string | bigint | number | null | undefined,
+  currency = 'NGN',
+): string {
+  const amount = BigInt(minor ?? 0);
+  const fractionDigits = currency === 'JPY' || currency === 'KRW' ? 0 : 2;
+  const divisor = 10n ** BigInt(fractionDigits);
+  const absolute = amount < 0n ? -amount : amount;
+  const major = absolute / divisor;
+  const fraction = (absolute % divisor).toString().padStart(fractionDigits, '0');
+
+  let formatter = moneyFormatters.get(currency);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en-GH', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    });
+    moneyFormatters.set(currency, formatter);
+  }
+
+  const parts = formatter.formatToParts(major);
+  const decimal =
+    new Intl.NumberFormat('en-GH')
+      .formatToParts(1.1)
+      .find((part) => part.type === 'decimal')?.value ?? '.';
+  const formatted = parts.map((part) => part.value).join('');
+  const sign = amount < 0n ? '-' : '';
+  return `${sign}${formatted}${fractionDigits ? `${decimal}${fraction}` : ''}`;
+}
+
+export function toMinorUnits(value: string): string {
+  const normalized = value.trim().replace(/,/g, '');
+  if (!/^\d+(\.\d{0,2})?$/.test(normalized)) {
+    throw new Error('Enter a valid amount.');
+  }
+  const [whole, fraction = ''] = normalized.split('.');
+  return (BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))).toString();
+}
+
+export function fromMinorUnits(
+  value: string | bigint | number,
+  fractionDigits = 2,
+): string {
+  const amount = BigInt(value);
+  const divisor = 10n ** BigInt(fractionDigits);
+  const whole = amount / divisor;
+  const fraction = (amount % divisor).toString().padStart(fractionDigits, '0');
+  return fractionDigits ? `${whole}.${fraction}` : whole.toString();
+}
+
+export function progressPercent(
+  raised: string | bigint | number,
+  target?: string | bigint | number | null,
+): number {
+  if (!target || BigInt(target) <= 0n) return 0;
+  const scaled = (BigInt(raised) * 100n) / BigInt(target);
+  return Number(scaled > 100n ? 100n : scaled);
+}
+
 /**
  * Parse a decimal major-unit string ("10,500.50") into BigInt minor units without floats.
  */

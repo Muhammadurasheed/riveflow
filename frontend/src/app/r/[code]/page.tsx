@@ -1,122 +1,69 @@
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { PublicLayout } from '@/components/layouts/public-layout';
-import { PrintReceiptButton } from '@/components/public-flow/print-receipt-button';
-import { QRBlock } from '@/components/riveflow/qr-block';
-import { ReceiptCard } from '@/components/riveflow/receipt-card';
-import { StatusPill } from '@/components/ui/status-pill';
-import { API_BASE_URL } from '@/lib/api/client';
-import type { components } from '@/lib/api/schema';
-import { formatShortDate } from '@/lib/flow-helpers';
-import type { SupportedCurrency } from '@/lib/money';
+"use client";
 
-type PublicReceiptVerifyDto = components['schemas']['PublicReceiptVerifyDto'];
+import { useCallback, useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import Link from "next/link";
+import { CircleCheck, CircleHelp, RefreshCw, ShieldCheck } from "lucide-react";
+import { Brand, Button, Loading, Notice } from "@/components/ui";
+import { api } from "@/lib/api";
+import { formatMoney } from "@/lib/money";
+import type { components } from "@/lib/api/schema";
 
-export const metadata: Metadata = {
-  title: 'Contribution Receipt | RiveFlow',
-  robots: { index: false, follow: false },
-};
+type Receipt = components["schemas"]["PublicReceiptVerifyDto"];
+type Status = components["schemas"]["PublicContributionStatusDto"];
 
-async function fetchReceipt(code: string): Promise<PublicReceiptVerifyDto | null> {
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/public/receipts/${encodeURIComponent(code)}/verify`,
-      { cache: 'no-store' },
-    );
-    if (!res.ok) return null;
-    return (await res.json()) as PublicReceiptVerifyDto;
-  } catch {
-    return null;
-  }
+export default function ReceiptPage() {
+  return <Suspense fallback={<main className="receipt-page"><section className="card receipt-card"><Brand /><Loading label="Opening your receipt" /></section></main>}><ReceiptContent /></Suspense>;
 }
 
-export default async function PublicReceiptPage({
-  params,
-}: {
-  params: Promise<{ code: string }>;
-}) {
-  const { code } = await params;
-  const receipt = await fetchReceipt(code);
+function ReceiptContent() {
+  const { code } = useParams<{ code: string }>();
+  const search = useSearchParams();
+  const reference = search.get("reference");
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  if (!receipt) {
-    notFound();
-  }
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const [verified, contribution] = await Promise.all([
+        api.get<Receipt>(`/public/receipts/${encodeURIComponent(code)}/verify`, undefined, { auth: false }),
+        reference ? api.get<Status>(`/public/contributions/${encodeURIComponent(reference)}`, undefined, { auth: false }).catch(() => null) : Promise.resolve(null),
+      ]);
+      setReceipt(verified);
+      setStatus(contribution);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The receipt could not be verified.");
+    } finally { setLoading(false); }
+  }, [code, reference]);
 
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://riveflow.live').replace(
-    /\/+$/,
-    '',
-  );
-  const verifyUrl = `${appUrl}/verify/${encodeURIComponent(receipt.receiptCode)}`;
-  const currency = (receipt.currency as SupportedCurrency) || 'NGN';
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!status || !["INITIATED", "PENDING"].includes(status.status)) return;
+    const timer = window.setInterval(() => void load(), 5000);
+    return () => window.clearInterval(timer);
+  }, [status, load]);
 
-  return (
-    <PublicLayout
-      rightSlot={
-        <Link
-          href={`/f/${encodeURIComponent(receipt.flowSlug)}`}
-          className="inline-flex min-h-12 items-center gap-1.5 px-3 text-sm font-medium text-ink-600 hover:text-ink-950"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Flow
-        </Link>
-      }
-    >
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-river-700 uppercase">
-              Verified Receipt
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-semibold text-ink-950">
-              {receipt.flowTitle}
-            </h1>
-          </div>
-          <StatusPill
-            tone={receipt.status === 'SUCCESS' ? 'success' : 'warning'}
-            label={receipt.status}
-          />
-        </div>
+  const currentStatus = status?.status || receipt?.status || "PENDING";
+  const success = currentStatus === "SUCCESS";
+  const pending = ["INITIATED", "PENDING"].includes(currentStatus);
 
-        <ReceiptCard
-          receiptCode={receipt.receiptCode}
-          reference={receipt.reference}
-          flowTitle={receipt.flowTitle}
-          amountMinor={receipt.amountKobo ?? '0'}
-          currency={currency}
-          amountHidden={receipt.amountHidden}
-          paidAtLabel={formatShortDate(receipt.paidAt)}
-          contributorLabel={receipt.isAnonymous ? 'Anonymous' : receipt.displayName}
-          verifyUrl={verifyUrl}
-        />
-
-        <div className="flex flex-col items-center justify-between gap-5 rounded-[20px] border border-line bg-surface p-5 sm:flex-row">
-          <div className="space-y-2 text-sm text-ink-600">
-            <p className="flex items-center gap-2 font-semibold text-ink-950">
-              <ShieldCheck className="h-4 w-4 text-river-700" />
-              Payee verification
-            </p>
-            <p>
-              {receipt.payeeName
-                ? `${receipt.payeeName} (${receipt.payeeMasked ?? ''})`
-                : 'Destination payee pending verification'}
-            </p>
-            <p className="text-xs text-ink-400">
-              Paid via {receipt.paymentChannel ?? receipt.source} ({receipt.paymentCurrency})
-            </p>
-            <div className="pt-2">
-              <PrintReceiptButton />
-            </div>
-          </div>
-
-          <QRBlock
-            value={verifyUrl}
-            size={136}
-            fileName={`riveflow-receipt-${receipt.receiptCode}`}
-          />
-        </div>
-      </div>
-    </PublicLayout>
-  );
+  return <main className="receipt-page"><article className="card receipt-card">
+    <Brand />
+    {loading ? <Loading label="Checking your receipt" /> : error ? <><h1>We could not verify this receipt.</h1><p>{error}</p><Notice tone="error">Check the code or contact the person who shared this group fund.</Notice><div className="form-actions"><Button variant="outline" onClick={() => void load()}><RefreshCw size={14} /> Try again</Button><Button href="/">Back to riveflow</Button></div></> : receipt ? <>
+      <span className="receipt-icon">{success ? <CircleCheck size={23} /> : <CircleHelp size={23} />}</span>
+      <h1>{success ? "Payment confirmed" : pending ? "Payment is processing" : "Payment not completed"}</h1>
+      <p>{success ? "This contribution is in the group fund record." : pending ? "We are waiting for confirmation from the payment provider. This page will check again." : "This payment did not complete. Check with your bank before trying again."}</p>
+      {!receipt.amountHidden && receipt.amountKobo && <div className="receipt-total tabular-money">{formatMoney(receipt.amountKobo, receipt.currency)}<small>Contribution amount</small></div>}
+      <div className="list-row"><span className="list-row-main"><strong>Group fund</strong><small>{receipt.flowTitle}</small></span><span className="list-row-end"><Link className="text-link" href={`/f/${receipt.flowSlug}`}>View fund</Link></span></div>
+      <div className="list-row"><span className="list-row-main"><strong>Paid by</strong><small>{receipt.isAnonymous ? "Private contributor" : receipt.displayName}</small></span><span className="list-row-end"><strong>{receipt.paymentCurrency}</strong><small>{receipt.source === "CASH_RECORDED" ? "Cash record" : "Online payment"}</small></span></div>
+      {receipt.payeeName && <div className="list-row"><span className="list-row-main"><strong>Payee</strong><small>{receipt.payeeName}</small></span><span className="list-row-end"><strong className="mono-code">{receipt.payeeMasked}</strong></span></div>}
+      <div className="receipt-code mono-code">Receipt code: {receipt.receiptCode}</div>
+      <Notice tone={success ? "success" : "info"}><ShieldCheck size={15} /> Receipt details are checked against the riveflow record.</Notice>
+      <div className="form-actions"><Button href={`/verify/${encodeURIComponent(receipt.receiptCode)}`} variant="outline">Verify receipt details</Button><Button href={`/f/${receipt.flowSlug}`}>Return to fund</Button></div>
+    </> : <><h1>Receipt not found.</h1><p>Check that you have the full receipt code.</p></>}
+  </article></main>;
 }

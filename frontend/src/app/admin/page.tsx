@@ -1,472 +1,88 @@
-'use client';
+"use client";
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Activity,
-  CheckCircle2,
-  Play,
-  RefreshCw,
-  ShieldAlert,
-  Users,
-  XCircle,
-  Zap,
-} from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/auth/auth-provider';
-import { AdminLayout } from '@/components/layouts/admin-layout';
-import { Button } from '@/components/ui/button';
-import { FlowCardSkeleton } from '@/components/ui/skeleton';
-import { MoneyAmount } from '@/components/ui/money-amount';
-import { StatusPill } from '@/components/ui/status-pill';
-import { useToast } from '@/components/ui/toast';
-import { createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
-import { formatShortDate } from '@/lib/flow-helpers';
-import type { SupportedCurrency } from '@/lib/money';
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, CircleAlert, RefreshCw, ShieldCheck } from "lucide-react";
+import { AppShell, Button, EmptyState, Loading, Notice } from "@/components/ui";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { formatMoney } from "@/lib/money";
+import type { components } from "@/lib/api/schema";
 
-export default function AdminRiskConsolePage() {
+type Overview = components["schemas"]["AdminOverviewDto"];
+type Profile = components["schemas"]["UserProfileDto"];
+
+export default function AdminPage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
-  const { firebaseUser, profile, idToken, loading: authLoading } = useAuth();
-  const [simulateCrash, setSimulateCrash] = useState(false);
+  const { user, ready } = useAuth();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [data, setData] = useState<Overview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const [person, overview] = await Promise.all([
+        api.get<Profile>("/users/me"),
+        api.get<Overview>("/admin/overview"),
+      ]);
+      setProfile(person);
+      setData(overview);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Admin information could not be loaded."); }
+    finally { setLoading(false); }
+  }, []);
 
   useEffect(() => {
-    if (!authLoading && !firebaseUser) {
-      router.replace('/auth?returnTo=/admin');
-    }
-  }, [authLoading, firebaseUser, router]);
+    if (ready && !user) router.replace("/auth");
+    if (user) void load();
+  }, [ready, user, router, load]);
 
-  const overviewQuery = useQuery({
-    queryKey: ['admin-overview', idToken],
-    enabled: Boolean(idToken && profile?.role === 'ADMIN'),
-    queryFn: async () => {
-      if (!idToken) throw new Error('Not signed in');
-      const res = await createAuthedClient(idToken).GET('/admin/overview');
-      return unwrapApi(res);
-    },
-  });
-
-  const refresh = () =>
-    void queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
-
-  const approvePayoutMutation = useMutation({
-    mutationFn: async (params: { payoutId: string; executeNow: boolean; crash: boolean }) => {
-      if (!idToken) throw new Error('Not signed in');
-      const res = await createAuthedClient(idToken).POST(
-        '/admin/payouts/{payoutId}/approve',
-        {
-          params: { path: { payoutId: params.payoutId } },
-          body: {
-            executeNow: params.executeNow,
-            simulateCrashAfterTransfer: params.crash,
-          },
-        },
-      );
-      return unwrapApi(res);
-    },
-    onSuccess: () => {
-      refresh();
-      showToast('Payout action saved');
-    },
-    onError: (err) => {
-      refresh();
-      showToast(extractApiError(err));
-    },
-  });
-
-  const rejectPayoutMutation = useMutation({
-    mutationFn: async (params: { payoutId: string; reason: string }) => {
-      if (!idToken) throw new Error('Not signed in');
-      const res = await createAuthedClient(idToken).POST(
-        '/admin/payouts/{payoutId}/reject',
-        {
-          params: { path: { payoutId: params.payoutId } },
-          body: { reason: params.reason },
-        },
-      );
-      return unwrapApi(res);
-    },
-    onSuccess: () => {
-      refresh();
-      showToast('Payout rejected');
-    },
-    onError: (err) => showToast(extractApiError(err)),
-  });
-
-  const recoveryMutation = useMutation({
-    mutationFn: async () => {
-      if (!idToken) throw new Error('Not signed in');
-      const res = await createAuthedClient(idToken).POST('/admin/recovery/run');
-      return unwrapApi(res);
-    },
-    onSuccess: (stats) => {
-      refresh();
-      showToast(
-        `Recovery scanned ${stats?.scanned ?? 0}: ${stats?.completed ?? 0} completed, ${stats?.compensated ?? 0} compensated`,
-      );
-    },
-    onError: (err) => showToast(extractApiError(err)),
-  });
-
-  const kycDecisionMutation = useMutation({
-    mutationFn: async (params: { userId: string; decision: 'APPROVE' | 'REJECT' }) => {
-      if (!idToken) throw new Error('Not signed in');
-      const res = await createAuthedClient(idToken).POST('/admin/users/{userId}/kyc', {
-        params: { path: { userId: params.userId } },
-        body: { decision: params.decision },
-      });
-      return unwrapApi(res);
-    },
-    onSuccess: () => {
-      refresh();
-      showToast('KYC decision updated');
-    },
-    onError: (err) => showToast(extractApiError(err)),
-  });
-
-  const freezeFlowMutation = useMutation({
-    mutationFn: async (params: { flowId: string; freeze: boolean }) => {
-      if (!idToken) throw new Error('Not signed in');
-      const client = createAuthedClient(idToken);
-      const res = params.freeze
-        ? await client.POST('/admin/flows/{flowId}/freeze', {
-            params: { path: { flowId: params.flowId } },
-          })
-        : await client.POST('/admin/flows/{flowId}/unfreeze', {
-            params: { path: { flowId: params.flowId } },
-          });
-      return unwrapApi(res);
-    },
-    onSuccess: () => {
-      refresh();
-      showToast('Flow status updated');
-    },
-    onError: (err) => showToast(extractApiError(err)),
-  });
-
-  if (authLoading) {
-    return (
-      <AdminLayout>
-        <FlowCardSkeleton />
-      </AdminLayout>
-    );
+  async function action(path: string, body?: unknown, success = "Change saved.") {
+    setBusy(true); setError(""); setNotice("");
+    try { await api.post(path, body); setNotice(success); await load(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "That action could not be completed."); }
+    finally { setBusy(false); }
   }
 
-  if (profile && profile.role !== 'ADMIN') {
-    return (
-      <AdminLayout>
-        <div className="mx-auto max-w-md space-y-3 rounded-[24px] border border-line bg-surface p-6 text-center shadow-[var(--shadow-1)]">
-          <ShieldAlert className="mx-auto h-8 w-8 text-danger" />
-          <h1 className="font-display text-2xl font-semibold text-ink-950">
-            Rive Ops Access Required
-          </h1>
-          <p className="text-sm text-ink-600">
-            Your account ({profile.email}) holds standard `USER` role. Grant `ADMIN` role in
-            Supabase Postgres for Ops console access.
-          </p>
-        </div>
-      </AdminLayout>
-    );
+  async function rejectPayout(id: string) {
+    const reason = window.prompt("Add a short reason for rejecting this payout.");
+    if (reason?.trim()) await action(`/admin/payouts/${id}/reject`, { reason: reason.trim() }, "Payout request rejected.");
   }
 
-  const overview = overviewQuery.data;
+  async function recover() {
+    if (!window.confirm("Run a recovery check for payout transfers that may be stuck?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await api.post<components["schemas"]["RecoveryRunResultDto"]>("/admin/recovery/run");
+      setNotice(`Recovery check complete. ${result.completed} completed, ${result.compensated} reversed, ${result.stillProcessing} still processing.`);
+      await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "The recovery check could not run."); }
+    finally { setBusy(false); }
+  }
 
-  return (
-    <AdminLayout>
-      <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="font-display text-3xl font-semibold text-ink-950">
-              Rive Ops Risk &amp; Recovery Console
-            </h1>
-            <p className="mt-1 text-sm text-ink-600">
-              Review third-party payee risks, KYC Tier 2 IDs, abuse reports, and Saga recovery.
-            </p>
-          </div>
+  if (!ready || !user) return null;
+  if (loading) return <AppShell><Loading label="Checking admin access" /></AppShell>;
+  if (profile?.role !== "ADMIN") return <AppShell><div className="error-screen"><ShieldCheck size={32} /><h1>Admin access only.</h1><p>This area is for authorised riveflow reviewers.</p><Button href="/app">Back to your funds</Button></div></AppShell>;
 
-          <div className="flex flex-wrap items-center gap-3">
-            {overview?.crashHarnessEnabled && (
-              <label className="inline-flex items-center gap-1.5 rounded-full border border-sun/40 bg-sun/12 px-3 py-1.5 text-xs font-medium text-ink-950 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={simulateCrash}
-                  onChange={(e) => setSimulateCrash(e.target.checked)}
-                />
-                <Zap className="h-3.5 w-3.5 text-sun" />
-                Dev Crash Harness
-              </label>
-            )}
-            <Button
-              type="button"
-              variant="secondary"
-              loading={recoveryMutation.isPending}
-              onClick={() => recoveryMutation.mutate()}
-            >
-              <RefreshCw className="h-4 w-4" />
-              Run Saga Recovery Job
-            </Button>
-          </div>
-        </div>
-
-        {/* 1. Payout Risk Queue */}
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-ink-950">
-            <ShieldAlert className="h-5 w-5 text-river-700" />
-            Payout Risk Queue ({overview?.payoutQueue.length ?? 0})
-          </h2>
-
-          {!overview ? (
-            <FlowCardSkeleton />
-          ) : overview.payoutQueue.length === 0 ? (
-            <p className="rounded-2xl border border-line bg-surface p-5 text-sm text-ink-600">
-              No payouts in queue.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {overview.payoutQueue.map((p) => (
-                <article
-                  key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-line bg-surface p-4 shadow-[var(--shadow-1)]"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-ink-950">{p.flowTitle}</span>
-                      <StatusPill
-                        tone={
-                          p.status === 'PAID'
-                            ? 'success'
-                            : p.status === 'PROCESSING'
-                              ? 'river'
-                              : 'warning'
-                        }
-                        label={p.status}
-                      />
-                      <StatusPill
-                        tone={p.nameMatchStatus === 'THIRD_PARTY' ? 'warning' : 'verified'}
-                        label={`Payee: ${p.nameMatchStatus}`}
-                      />
-                    </div>
-                    <p className="text-sm text-ink-600">{p.purpose}</p>
-                    <p className="text-xs text-ink-400 tabular-nums">
-                      To {p.payeeResolvedName} ({p.payeeMasked}) · Requester: {p.requesterEmail} (
-                      {p.requesterKycTier})
-                      {p.koraPayoutRef ? ` · Ref ${p.koraPayoutRef}` : ''}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="mr-2 text-lg font-bold text-ink-950 tabular-nums">
-                      <MoneyAmount
-                        minor={p.amountKobo}
-                        currency={(p.currency as SupportedCurrency) || 'NGN'}
-                      />
-                    </span>
-
-                    {(p.status === 'REQUESTED' ||
-                      p.status === 'UNDER_REVIEW' ||
-                      p.status === 'APPROVED') && (
-                      <>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            approvePayoutMutation.mutate({
-                              payoutId: p.id,
-                              executeNow: false,
-                              crash: false,
-                            })
-                          }
-                        >
-                          Approve
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="primary"
-                          onClick={() =>
-                            approvePayoutMutation.mutate({
-                              payoutId: p.id,
-                              executeNow: true,
-                              crash: simulateCrash,
-                            })
-                          }
-                        >
-                          <Play className="h-3.5 w-3.5" />
-                          {simulateCrash ? 'Disburse + Crash' : 'Approve & Disburse'}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="danger"
-                          onClick={() =>
-                            rejectPayoutMutation.mutate({
-                              payoutId: p.id,
-                              reason: 'Rejected by Rive Ops review',
-                            })
-                          }
-                        >
-                          <XCircle className="h-3.5 w-3.5" />
-                          Reject
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* 2. KYC Tier 2 Queue */}
-        <section id="users" className="space-y-3">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-ink-950">
-            <Users className="h-5 w-5 text-river-700" />
-            Trust Tiers (Tier 2 Submissions) ({overview?.kycQueue.length ?? 0})
-          </h2>
-
-          {overview?.kycQueue.length ? (
-            <div className="space-y-2.5">
-              {overview.kycQueue.map((k) => (
-                <div
-                  key={k.auditId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"
-                >
-                  <div>
-                    <p className="font-semibold text-ink-950">
-                      {k.displayName} ({k.email})
-                    </p>
-                    <p className="text-xs text-ink-600">
-                      Doc: {k.documentType}
-                      {k.organisationName ? ` · Org: ${k.organisationName}` : ''} · Submitted{' '}
-                      {formatShortDate(k.submittedAt)}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="primary"
-                      onClick={() =>
-                        kycDecisionMutation.mutate({ userId: k.userId, decision: 'APPROVE' })
-                      }
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Approve Tier 2
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="danger"
-                      onClick={() =>
-                        kycDecisionMutation.mutate({ userId: k.userId, decision: 'REJECT' })
-                      }
-                    >
-                      Reject
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-ink-600">
-              No pending Tier 2 applications.
-            </p>
-          )}
-        </section>
-
-        {/* 3. Reports Queue */}
-        <section id="reports" className="space-y-3">
-          <h2 className="text-lg font-semibold text-ink-950">
-            Flow Reports ({overview?.reports.length ?? 0})
-          </h2>
-          {overview?.reports.length ? (
-            <div className="space-y-2.5">
-              {overview.reports.map((r) => (
-                <div
-                  key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"
-                >
-                  <div>
-                    <p className="font-semibold text-ink-950">
-                      {r.flowTitle} ({r.flowStatus}): {r.reason}
-                    </p>
-                    <p className="text-xs text-ink-600">{r.details}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    {r.flowStatus !== 'UNDER_REVIEW' ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="danger"
-                        onClick={() =>
-                          freezeFlowMutation.mutate({ flowId: r.flowId, freeze: true })
-                        }
-                      >
-                        Freeze Flow
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={() =>
-                          freezeFlowMutation.mutate({ flowId: r.flowId, freeze: false })
-                        }
-                      >
-                        Unfreeze Flow
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-ink-600">
-              Zero open abuse reports.
-            </p>
-          )}
-        </section>
-
-        {/* 4. Webhook & Audit Logs */}
-        <section id="webhooks" className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-3 rounded-[20px] border border-line bg-surface p-5">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-ink-950">
-              <Activity className="h-4 w-4 text-river-700" />
-              Recent Webhook Events
-            </h3>
-            <div className="space-y-2 text-xs">
-              {(overview?.webhooks ?? []).map((w) => (
-                <div
-                  key={w.id}
-                  className="flex items-center justify-between border-b border-line pb-1.5"
-                >
-                  <span className="font-medium text-ink-950 tabular-nums">{w.eventId}</span>
-                  <span className="text-ink-400">{formatShortDate(w.processedAt)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-3 rounded-[20px] border border-line bg-surface p-5">
-            <h3 className="text-sm font-semibold text-ink-950">Recent Audit Log</h3>
-            <div className="space-y-2 text-xs">
-              {(overview?.auditLogs ?? []).slice(0, 15).map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-center justify-between border-b border-line pb-1.5"
-                >
-                  <span className="font-medium text-ink-950">
-                    {a.action} · {a.entity}
-                  </span>
-                  <span className="text-ink-400">{formatShortDate(a.createdAt)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+  return <AppShell>
+    <div className="page-intro"><div><h1>Keep funds safe and clear.</h1><p>Review payouts, identity checks, reports, and payment processing records.</p></div><Button variant="outline" disabled={busy} onClick={() => void load()}><RefreshCw size={14} /> Refresh</Button></div>
+    {error && <div style={{ marginBottom: 14 }}><Notice tone="error">{error}</Notice></div>}{notice && <div style={{ marginBottom: 14 }}><Notice tone="success">{notice}</Notice></div>}
+    {data && <>
+      <div className="content-grid three" style={{ marginBottom: 22 }}><div className="card metric-card"><div className="metric-label">Payouts to review</div><div className="metric-value">{data.payoutQueue.length}</div><div className="metric-caption">Awaiting a decision</div></div><div className="card metric-card"><div className="metric-label">Identity checks</div><div className="metric-value">{data.kycQueue.length}</div><div className="metric-caption">Waiting for review</div></div><div className="card metric-card"><div className="metric-label">Reports</div><div className="metric-value">{data.reports.length}</div><div className="metric-caption">Need a closer look</div></div></div>
+      <div className="content-grid two">
+        <section className="card card-pad"><div className="card-title"><h2>Payout requests</h2></div>{data.payoutQueue.length ? data.payoutQueue.map((item) => <article className="list-row" key={item.id}><span className="list-row-main"><strong>{item.flowTitle} · {item.purpose}</strong><small>{item.requesterEmail} · {item.requesterKycTier.replace("TIER_", "Tier ")} · {item.payeeResolvedName} ({item.payeeMasked})</small></span><span className="list-row-end"><strong>{formatAmount(item.amountKobo, item.currency)}</strong><small>{item.status.toLowerCase().replaceAll("_", " ")}</small></span><div className="action-row"><Button disabled={busy} onClick={() => void action(`/admin/payouts/${item.id}/approve`, { executeNow: true }, "Payout approved.")}><Check size={13} /> Approve</Button><Button variant="outline" disabled={busy} onClick={() => void rejectPayout(item.id)}>Reject</Button></div></article>) : <EmptyState title="No payouts to review">New payout requests will appear here.</EmptyState>}</section>
+        <section className="card card-pad"><div className="card-title"><h2>Identity checks</h2></div>{data.kycQueue.length ? data.kycQueue.map((item) => <article className="list-row" key={item.auditId}><span className="list-row-main"><strong>{item.displayName}</strong><small>{item.email} · {item.documentType.replaceAll("_", " ").toLowerCase()}{item.organisationName ? ` · ${item.organisationName}` : ""}</small></span><span className="action-row"><Button variant="outline" disabled={busy} onClick={() => void action(`/admin/users/${item.userId}/kyc`, { decision: "APPROVE" }, "Identity check approved.")}>Approve</Button><Button variant="quiet" disabled={busy} onClick={() => void action(`/admin/users/${item.userId}/kyc`, { decision: "REJECT", note: "Please submit a clearer document." }, "Identity check returned for review.")}>Return</Button></span></article>) : <EmptyState title="No identity checks waiting">New submissions will appear here.</EmptyState>}</section>
+        <section className="card card-pad"><div className="card-title"><h2>Reports</h2></div>{data.reports.length ? data.reports.map((item) => <article className="list-row" key={item.id}><span className="list-row-main"><strong>{item.flowTitle} · {item.reason.replaceAll("_", " ").toLowerCase()}</strong><small>{item.details}</small><small><a className="text-link" href={`/f/${item.flowSlug}`}>Open public fund</a> · {item.status.toLowerCase()}</small></span><span className="action-row"><Button variant="outline" disabled={busy} onClick={() => void action(`/admin/reports/${item.id}/resolve`, { status: "DISMISSED" }, "Report dismissed.")}>Dismiss</Button><Button disabled={busy} onClick={() => void action(`/admin/reports/${item.id}/resolve`, { status: "ACTIONED" }, "Report marked as actioned.")}>Actioned</Button>{item.flowStatus !== "UNDER_REVIEW" ? <Button variant="quiet" disabled={busy} onClick={() => void action(`/admin/flows/${item.flowId}/freeze`, undefined, "Group fund frozen for review.")}>Freeze</Button> : <Button variant="quiet" disabled={busy} onClick={() => void action(`/admin/flows/${item.flowId}/unfreeze`, undefined, "Group fund reopened.")}>Unfreeze</Button>}</span></article>) : <EmptyState title="No reports waiting">New fund reports will appear here.</EmptyState>}</section>
+        <section className="card card-pad"><div className="card-title"><h2>Payment processing</h2><span className="icon-text text-muted text-small"><CircleAlert size={14} /> {data.crashHarnessEnabled ? "Recovery controls enabled" : "Standard processing"}</span></div><p className="text-muted text-small">Check transfers that may need to be completed or reversed.</p><Button variant="outline" disabled={busy} onClick={() => void recover()}><RefreshCw size={14} /> Run recovery check</Button><div className="divider" /><h3 style={{ margin: "0 0 12px", fontSize: 13 }}>Recent provider events</h3>{data.webhooks.slice(0, 5).map((item) => <div className="list-row" key={item.id}><span className="list-row-main"><strong>{item.provider}</strong><small>{item.eventId}</small></span><span className="list-row-end"><small>{new Date(item.processedAt).toLocaleString()}</small></span></div>)}</section>
       </div>
-    </AdminLayout>
-  );
+      <section className="card card-pad" style={{ marginTop: 18 }}><div className="card-title"><h2>Recent review activity</h2></div>{data.auditLogs.slice(0, 8).map((item) => <div className="list-row" key={item.id}><span className="list-row-main"><strong>{item.action.replaceAll("_", " ").toLowerCase()}</strong><small>{item.entity}{item.entityId ? ` · ${item.entityId}` : ""}</small></span><span className="list-row-end"><small>{new Date(item.createdAt).toLocaleString()}</small></span></div>)}</section>
+    </>}
+  </AppShell>;
+}
+
+function formatAmount(amount: string, currency: string) {
+  return formatMoney(amount, currency);
 }

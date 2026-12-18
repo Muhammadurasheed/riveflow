@@ -1,17 +1,24 @@
 ---
 name: image-asset-pipeline
 description: >-
-  Process raw Gemini-generated .jfif/.png images from assets/ into stripped-EXIF
-  AVIF/WebP assets and blur placeholders inside frontend/public/images/. Use
-  in Phase 0 or whenever adding or updating visual assets.
+  Add, process, and verify media used by the active RiveFlow Next.js app.
 ---
 
-# Image Asset Pipeline
+# RiveFlow Image and Media Assets
 
-1. **Source Assets:** Raw Gemini generations live in `assets/images/` and `assets/illustrations/` (currently `.jfif`).
-2. **Processing (`frontend/scripts/optimize-assets.mjs` using `sharp`):**
-   - Strip all EXIF/metadata.
-   - Resize/crop cleanly per `DESIGN.md` §7 (`I1` 2400×1350 & 1080×1350; covers `1280×720`; illustrations `800×800` / `640×640` / `800×600`).
-   - Export `.avif` + `.webp` into `frontend/public/images/` (and `.png` for `I13`, `I14`–`I16`, `I17` used by `next/og` / PDFs).
-   - Generate a `24px`-wide blurred base64 `blurDataURL` manifest (`frontend/src/lib/images.ts`) with meaningful `alt` text.
-3. **Runtime Rules:** Use `next/image` with explicit `sizes` and `placeholder="blur"`. Set `priority` ONLY on hero (`I1`) and public Flow cover (`S16`). Apply `dark:brightness-[0.92]` on photos in dark mode.
+The active app serves media from `frontend/public/media/`. The public
+map, photos, and optional motion files in that directory are consumed by the
+active app. The retired `frontend/scripts/optimize-assets.mjs` pipeline is not
+part of the active build.
+
+## Rules
+
+1. Keep raw source assets in the ignored `assets/` directory. Do not commit raw
+   generations, credentials, or temporary processing files.
+2. Before adding raster assets, resize them for their display area and strip
+   metadata. Prefer WebP or AVIF for photographs and keep a useful alt text.
+3. Use `next/image` with explicit `sizes` for page imagery. Use the existing
+   media lookup route and slot names for optional globe animations.
+4. Reuse user-provided or approved media. Do not generate or add stock imagery.
+5. Check every asset URL under `frontend/public/media/` and validate
+   its layout at 360px and 1280px.

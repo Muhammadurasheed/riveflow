@@ -55,6 +55,7 @@ node_modules/
 /frontend/.next/
 /frontend/out/
 /frontend/build/
+/riveflow-frontend/
 next-env.d.ts
 
 # --- Testing, Coverage & Debug Logs ---

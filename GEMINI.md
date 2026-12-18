@@ -2,8 +2,9 @@
 
 > **Canonical Sources:** `docs/RIVEFLOW_BLUEPRINT.md` (architecture, schema, phases), `DESIGN.md` (UI/UX tokens & components), `docs/KORA_NOTES.md` (verified Kora API rules), `docs/DECISIONS.md` (ADRs).
 
-## 1. Repo Layout (Fixed)
-- `frontend/` — Next.js 15 App Router (`cd frontend && npm run dev`, port `3000`).
+## 1. Repo Layout
+- `frontend/` — Active Next.js 16 App Router (`cd frontend && npm run dev`, port `3101`).
+- `frontend/` — Retired frontend; do not use for builds, deployment, or new UI work.
 - `backend/` — NestJS API (`cd backend && npm run start:dev`, port `4000`).
 - `docs/`, `assets/`, `.agents/` — Blueprint, Kora notes, generated images, skills.
 - **NO npm workspaces.** **NO imports across `frontend/` and `backend/`.** The sole shared contract is `backend/openapi.json`, consumed via `cd frontend && npm run gen:api`.

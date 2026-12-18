@@ -1,43 +1,41 @@
-import type { Metadata } from 'next';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
-import type { ReactNode } from 'react';
-import { AuthProvider } from '@/components/auth/auth-provider';
-import { Providers } from '@/components/providers';
-import { ThemeProvider } from '@/components/theme-provider';
-import { ToastProvider } from '@/components/ui/toast';
-import './globals.css';
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, JetBrains_Mono, Manrope, Plus_Jakarta_Sans, Syne, Work_Sans } from "next/font/google";
+import { AuthProvider } from "@/lib/auth-context";
+import { ConnectivityNotice } from "@/components/connectivity-notice";
+import { Providers } from "@/components/providers";
+import { ToastProvider } from "@/components/ui/toast";
+import "./globals.css";
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
-  variable: '--font-jakarta',
-  display: 'swap',
-});
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display" });
+const accentDisplay = Syne({ subsets: ["latin"], variable: "--font-accent-display" });
+const sans = Manrope({ subsets: ["latin"], variable: "--font-sans" });
+const altSans = Work_Sans({ subsets: ["latin"], variable: "--font-alt-sans" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const uiSans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-ui" });
 
 export const metadata: Metadata = {
-  title: 'RiveFlow | Shared Payments & Verified Collective Accounts',
-  description:
-    'Collect group payments toward a shared goal with Kora-verified destination accounts, live transparent ledgers, and QR-verifiable receipts.',
+  title: "riveflow | Group money, kept clear",
+  description: "Collect together or split a shared cost. Keep a clear record of what came in and where it went.",
+  applicationName: "riveflow",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "riveflow" },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#efece6",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable}`} suppressHydrationWarning>
-      <body className="min-h-screen bg-paper text-ink-950 antialiased selection:bg-river-100 selection:text-river-700">
-        <ThemeProvider>
-          <Providers>
-            <AuthProvider>
-              <ToastProvider>{children}</ToastProvider>
-            </AuthProvider>
-          </Providers>
-        </ThemeProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body className={`${display.variable} ${accentDisplay.variable} ${sans.variable} ${altSans.variable} ${mono.variable} ${uiSans.variable}`}>
+        <Providers>
+          <AuthProvider>
+            <ConnectivityNotice />
+            <ToastProvider>{children}</ToastProvider>
+          </AuthProvider>
+        </Providers>
       </body>
     </html>
   );

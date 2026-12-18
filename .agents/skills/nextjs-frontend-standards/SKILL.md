@@ -1,12 +1,12 @@
 ---
 name: nextjs-frontend-standards
 description: >-
-  Enforce Next.js 15 App Router patterns, typed OpenAPI client usage,
+  Enforce Next.js 16 App Router patterns, typed OpenAPI client usage,
   dynamic next/og routes, SSE with ETag polling fallback, and in-app webview
   handling in frontend/. Use for any Next.js route, hook, or data fetch.
 ---
 
-# Next.js 15 Frontend Standards
+# Next.js 16 Frontend Standards
 
 1. **Contract-First Types:** Never hand-type backend API responses. Run `npm run gen:api` after any `backend/openapi.json` update and import types from `src/lib/api/schema.d.ts`.
 2. **SSR & Privacy Metadata:** Public Flow pages (`/f/[slug]`) MUST server-render initial state, set `robots: { index: false, follow: false }`, and render dynamic OG cards via `next/og` (`1200×630`).
