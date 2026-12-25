@@ -255,9 +255,6 @@ export function ContributionMeshMap() {
                 </g>
               );
             })}
-            {COUNTRIES.map((country) => (
-              <CountryFlag key={country.id} country={country} />
-            ))}
           </svg>
         </div>
       </div>

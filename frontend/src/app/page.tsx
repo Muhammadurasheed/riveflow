@@ -1,17 +1,23 @@
 import Link from "next/link";
 import Image from "next/image";
 import {
+  Building2,
   Check,
   CircleCheck,
   CircleHelp,
   Clock3,
+  GraduationCap,
+  HeartHandshake,
+  Home,
   LockKeyhole,
+  Plane,
   ReceiptText,
   ShieldCheck,
   UsersRound,
 } from "lucide-react";
 import { ContributionMeshMap } from "@/components/contribution-mesh-map";
 import { CrossBorderPreview } from "@/components/cross-border-preview";
+import { StartFundCta, StartFundLink } from "@/components/start-fund-cta";
 import { Button, Footer, SiteHeader } from "@/components/ui";
 
 const questions = [
@@ -19,6 +25,39 @@ const questions = [
   ["Do contributors need an account?", "No. Contributors can open your fund link and pay as guests without signing up."],
   ["How does privacy work?", "Contributors choose how their name or amount appears, and organisers can set what is shown on the public fund."],
   ["Can I record cash contributions too?", "Yes. Organisers can log cash payments directly in the fund record with a name and a note."],
+];
+
+const useCases = [
+  {
+    icon: Building2,
+    title: "Estate & service levies",
+    copy: "Collect monthly security, waste, and facility dues from residents with clear paid and unpaid records.",
+  },
+  {
+    icon: HeartHandshake,
+    title: "Family & care support",
+    copy: "Pool medical bills, family milestones, or emergency support with contributor privacy controls.",
+  },
+  {
+    icon: GraduationCap,
+    title: "School & PTA dues",
+    copy: "Organise class levies, graduation contributions, and excursion funds without chasing bank screenshots.",
+  },
+  {
+    icon: Plane,
+    title: "Events, trips & aso-ebi",
+    copy: "Manage group getaways, weddings, and celebrations with fixed shares or open contributions.",
+  },
+  {
+    icon: Home,
+    title: "Rent & shared bills",
+    copy: "Split flatmate utilities, internet, or shared office expenses so everyone sees what is settled.",
+  },
+  {
+    icon: UsersRound,
+    title: "Community & alumni pools",
+    copy: "Run club dues, religious group projects, and alumni contributions in one shared ledger.",
+  },
 ];
 
 const steps = [
@@ -41,7 +80,7 @@ export default function HomePage() {
               <h1>Group collections, made easy.</h1>
               <p>A simpler way to pool money with people, whether they&apos;re next door or abroad.</p>
               <div className="hero-actions">
-                <Button href="/auth" variant="dark">Start a fund</Button>
+                <StartFundCta variant="dark">Start a fund</StartFundCta>
                 <Button href="#how-it-works" variant="outline">See how it works</Button>
               </div>
               <div className="hero-footnote"><ShieldCheck size={16} /> Instant records, verified payouts, and receipts everyone can check.</div>
@@ -54,7 +93,7 @@ export default function HomePage() {
             <div className="section-heading story-heading">
               <h2>One fund link instead of someone&apos;s personal account and screenshot chases.</h2>
               <p>Create a fund and share one link. Contributors send their quotas straight to Riveflow and see their payment recorded right away. When the fund is complete, or whenever you&apos;re ready, withdraw to your account or directly to the right recipient.</p>
-              <Link className="plain-link" href="/auth">Start a fund</Link>
+              <StartFundLink className="plain-link">Start a fund</StartFundLink>
             </div>
             <figure className="story-photo">
               <Image src="/media/group-collection.jpg" alt="Friends sitting together outdoors" fill sizes="(max-width: 760px) 100vw, 52vw" />
@@ -73,14 +112,14 @@ export default function HomePage() {
                 <span className="choice-mark choice-mark-orange"><UsersRound size={20} /></span>
                 <h3>Open group pools</h3>
                 <p>Set a target or keep it open, so people can contribute what works for them.</p>
-                <Button href="/auth" variant="outline">Start a group pool</Button>
+                <StartFundCta variant="outline" target="/app/new?type=POOL">Start a group pool</StartFundCta>
                 <div className="choice-stamp" aria-hidden="true"><span>open goal</span><span>one record</span></div>
               </article>
               <article className="choice-card choice-card-lilac">
                 <span className="choice-mark choice-mark-lilac"><CircleCheck size={20} /></span>
                 <h3>Specific shares</h3>
                 <p>Divide a known cost. Set amounts per person for dues, shared bills, or group costs, so everyone sees clearly who has paid and who still owes.</p>
-                <Button href="/auth" variant="outline">Set specific shares</Button>
+                <StartFundCta variant="outline" target="/app/new?type=SPLIT">Set specific shares</StartFundCta>
                 <div className="choice-stamp split-stamp" aria-hidden="true"><span>set shares</span><span>clear status</span></div>
               </article>
             </div>
@@ -99,6 +138,24 @@ export default function HomePage() {
               </div>
             </div>
             <CrossBorderPreview />
+          </div>
+        </section>
+
+        <section className="section usecases-section" id="collections">
+          <div className="section-inner">
+            <div className="section-heading">
+              <h2>Built for every kind of group collection.</h2>
+              <p>From monthly estate levies to family support and shared trips, keep every contribution in one clear record.</p>
+            </div>
+            <div className="usecases-grid">
+              {useCases.map(({ icon: Icon, title, copy }) => (
+                <article className="usecase-card" key={title}>
+                  <span className="usecase-icon"><Icon size={19} /></span>
+                  <h3>{title}</h3>
+                  <p>{copy}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -145,10 +202,16 @@ export default function HomePage() {
               <p>Outside of standard bank transfer or statutory charges like VAT, contributors see every applicable fee before they pay.</p>
             </div>
             <div className="fees-card">
-              <div><h3>Transparent at checkout.</h3><p>Each contribution shows the fund total alongside any transfer or statutory charges before payment is confirmed.</p><div className="fee-live"><div className="fee-line"><span>Contribution and applicable charges</span><strong>Shown before you pay</strong></div></div></div>
+              <div>
+                <h3>1.5% platform fee.</h3>
+                <p>Each contribution carries a 1.5% fee. The organiser decides whether contributors cover it at checkout or it is deducted from the pooled fund.</p>
+                <div className="fee-live">
+                  <div className="fee-line"><span>Platform fee</span><strong>1.5% per contribution</strong></div>
+                </div>
+              </div>
               <div className="fees-breakdown">
-                <div className="fee-line"><span>Receipt for each payment</span><strong>Included</strong></div>
-                <div className="fee-line"><span>Verified payout details</span><strong>Included</strong></div>
+                <div className="fee-line"><span>Who pays the fee</span><strong>Contributor or pooled fund</strong></div>
+                <div className="fee-line"><span>Receipt &amp; payout verification</span><strong>Included</strong></div>
                 <div className="fee-line total"><span>Check a fund&apos;s charges</span><Link className="text-link" href="/fees">Open fee calculator</Link></div>
               </div>
             </div>
@@ -166,7 +229,7 @@ export default function HomePage() {
           <div className="closing-inner">
             <h2>Experience clearer, better group collections.</h2>
             <p>Start a fund in minutes, or open a shared link to contribute.</p>
-            <Button href="/auth" variant="dark">Start a fund</Button>
+            <StartFundCta variant="dark">Start a fund</StartFundCta>
           </div>
         </section>
       </main>

@@ -19,7 +19,7 @@ import {
   Share2,
   UserRoundPlus,
 } from "lucide-react";
-import { AppShell, Button, CheckboxField, EmptyState, Field, Loading, Notice, SelectField } from "@/components/ui";
+import { AppShell, Button, CheckboxField, ConfirmModal, EmptyState, Field, Loading, Notice, PromptModal, SelectField } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/lib/money";
@@ -66,6 +66,9 @@ export default function FundManagementPage() {
   const [addPersonOpen, setAddPersonOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
+  const [reverseTarget, setReverseTarget] = useState<Contribution | null>(null);
   const [working, setWorking] = useState(false);
 
   const loadOverview = useCallback(async () => {
@@ -166,13 +169,14 @@ export default function FundManagementPage() {
   }
 
   async function deleteDraft() {
-    if (!window.confirm("Delete this draft? This cannot be undone.")) return;
     setWorking(true); setError("");
     try {
       await api.delete(`/flows/${id}`);
+      setDeleteConfirmOpen(false);
       router.replace("/app");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The draft could not be deleted.");
+      setDeleteConfirmOpen(false);
       setWorking(false);
     }
   }
@@ -200,15 +204,17 @@ export default function FundManagementPage() {
     }
   }
 
-  async function reverseCash(contribution: Contribution) {
-    const reason = window.prompt("Why are you reversing this cash entry?");
-    if (!reason?.trim()) return;
+  async function reverseCash(contribution: Contribution, reason: string) {
+    setWorking(true);
     try {
       await api.post(`/flows/${id}/cash/${contribution.id}/reverse`, { reason: reason.trim() });
+      setReverseTarget(null);
       setStatusMessage("Cash entry reversed. The record has been updated.");
       await Promise.all([loadOverview(), loadTab("Contributions")]);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Cash entry could not be reversed.");
+    } finally {
+      setWorking(false);
     }
   }
 
@@ -264,8 +270,8 @@ export default function FundManagementPage() {
       <div className="tab-row" role="tablist" aria-label="Group fund sections">{tabs.map((name) => <button key={name} role="tab" aria-selected={tab === name} className={`tab-button ${tab === name ? "active" : ""}`} onClick={() => selectTab(name)}>{name}</button>)}</div>
       {sectionLoading ? <div className="card"><Loading label={`Loading ${tab.toLowerCase()}`} /></div> : (
         <div>
-          {tab === "Overview" && <OverviewPanel flow={flow} overview={overview} progress={progress} canEdit={canEdit} working={working} onAction={runAction} onDelete={deleteDraft} onOpenUpdates={() => selectTab("Updates")} onCash={() => setCashOpen(!cashOpen)} cashOpen={cashOpen} onCashSubmit={recordCash} />}
-          {tab === "Contributions" && <ContributionsPanel items={contributions} currency={flow.currency} onExport={() => void downloadCsv()} onReverse={(item) => void reverseCash(item)} />}
+          {tab === "Overview" && <OverviewPanel flow={flow} overview={overview} progress={progress} canEdit={canEdit} working={working} onAction={runAction} onDelete={() => setDeleteConfirmOpen(true)} onCloseFund={() => setCloseConfirmOpen(true)} onOpenUpdates={() => selectTab("Updates")} onCash={() => setCashOpen(!cashOpen)} cashOpen={cashOpen} onCashSubmit={recordCash} />}
+          {tab === "Contributions" && <ContributionsPanel items={contributions} currency={flow.currency} onExport={() => void downloadCsv()} onReverse={(item) => setReverseTarget(item)} />}
           {tab === "People" && <PeoplePanel flowId={id} slug={flow.slug} flowType={flow.type} members={members} nudges={nudgeList} currency={flow.currency} addOpen={addPersonOpen} setAddOpen={setAddPersonOpen} reload={() => loadTab("People")} setNotice={setStatusMessage} setError={setError} />}
           {tab === "Pledges" && <PledgesPanel items={pledges} currency={flow.currency} reload={() => loadTab("Pledges")} />}
           {tab === "Ledger" && <LedgerPanel entries={ledger} currency={flow.currency} />}
@@ -276,14 +282,54 @@ export default function FundManagementPage() {
         </div>
       )}
       <div className="form-actions"><Link href="/app" className="text-link">Back to all funds</Link><span className="text-muted text-small">The overview refreshes every 30 seconds.</span></div>
+      {deleteConfirmOpen && (
+        <ConfirmModal
+          title="Delete this draft?"
+          message="This draft and its details will be permanently removed. This cannot be undone."
+          confirmLabel="Delete draft"
+          cancelLabel="Keep draft"
+          tone="danger"
+          busy={working}
+          onConfirm={() => void deleteDraft()}
+          onCancel={() => setDeleteConfirmOpen(false)}
+        />
+      )}
+      {closeConfirmOpen && (
+        <ConfirmModal
+          title="Close this group fund?"
+          message="People will no longer be able to contribute once the fund is closed."
+          confirmLabel="Close fund"
+          cancelLabel="Keep open"
+          tone="danger"
+          busy={working}
+          onConfirm={() => {
+            setCloseConfirmOpen(false);
+            void runAction("close");
+          }}
+          onCancel={() => setCloseConfirmOpen(false)}
+        />
+      )}
+      {reverseTarget && (
+        <PromptModal
+          title="Reverse cash entry"
+          message={`Reversing ${reverseTarget.displayName || "this contributor"}'s cash payment adds a balancing entry to the ledger.`}
+          label="Reason for reversal"
+          placeholder="e.g. Entered twice by mistake"
+          confirmLabel="Reverse entry"
+          busy={working}
+          onSubmit={(reason) => void reverseCash(reverseTarget, reason)}
+          onCancel={() => setReverseTarget(null)}
+        />
+      )}
     </AppShell>
   );
 }
 
-function OverviewPanel({ flow, overview, progress, canEdit, working, onAction, onDelete, onOpenUpdates, onCash, cashOpen, onCashSubmit }: {
+function OverviewPanel({ flow, overview, progress, canEdit, working, onAction, onDelete, onCloseFund, onOpenUpdates, onCash, cashOpen, onCashSubmit }: {
   flow: Flow; overview: Overview; progress: number; canEdit: boolean; working: boolean;
   onAction: (action: "publish" | "pause" | "resume" | "close" | "duplicate") => void;
   onDelete: () => void;
+  onCloseFund: () => void;
   onOpenUpdates: () => void;
   onCash: () => void; cashOpen: boolean; onCashSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
@@ -304,7 +350,7 @@ function OverviewPanel({ flow, overview, progress, canEdit, working, onAction, o
         {flow.status === "PAUSED" && <Button disabled={working} onClick={() => onAction("resume")}>Resume contributions</Button>}
         {canEdit && <Button variant="outline" onClick={onCash}><Plus size={14} /> Record cash</Button>}
         <Button variant="quiet" disabled={working} onClick={() => onAction("duplicate")}>Make a copy</Button>
-        {flow.status !== "CLOSED" && <Button variant="quiet" disabled={working} onClick={() => { if (window.confirm("Close this group fund? People will no longer be able to contribute.")) onAction("close"); }}>Close fund</Button>}
+        {flow.status !== "CLOSED" && <Button variant="quiet" disabled={working} onClick={onCloseFund}>Close fund</Button>}
       </div>
       {cashOpen && <form className="form-stack" style={{ marginTop: 20 }} onSubmit={onCashSubmit}>
         <div className="divider" /><h3 style={{ margin: 0, fontSize: 14 }}>Add a cash payment</h3>
@@ -358,6 +404,8 @@ function PeoplePanel({ flowId, slug, flowType, members, nudges, currency, addOpe
   const [bulkText, setBulkText] = useState("");
   const [importToken, setImportToken] = useState("");
   const [importCount, setImportCount] = useState(0);
+  const [removeTarget, setRemoveTarget] = useState<Member | null>(null);
+  const [importConfirmOpen, setImportConfirmOpen] = useState(false);
   async function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
     const values = new FormData(event.currentTarget);
@@ -405,11 +453,13 @@ function PeoplePanel({ flowId, slug, flowType, members, nudges, currency, addOpe
     finally { setBusy(false); }
   }
   async function removeMember(member: Member) {
-    if (!window.confirm(`Remove ${member.name} from this split roster?`)) return;
+    setBusy(true);
     try {
       await api.delete(`/flows/${flowId}/members/${member.id}`);
+      setRemoveTarget(null);
       setNotice(`${member.name} was removed from the roster.`); reload();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "This person could not be removed."); }
+    finally { setBusy(false); }
   }
   async function addFromList(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -450,10 +500,10 @@ function PeoplePanel({ flowId, slug, flowType, members, nudges, currency, addOpe
   }
   async function commitCsv() {
     if (!importToken) return;
-    if (!window.confirm(`Import ${importCount} people into this split roster?`)) return;
     setBusy(true); setError("");
     try {
       await api.post(`/flows/${flowId}/members/csv-commit`, { importToken });
+      setImportConfirmOpen(false);
       setNotice(`${importCount} people imported.`);
       setImportToken(""); setImportCount(0); setBulkText(""); setBulkOpen(false); reload();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "The checked CSV could not be imported."); }
@@ -462,7 +512,7 @@ function PeoplePanel({ flowId, slug, flowType, members, nudges, currency, addOpe
   const eligible = nudges.filter((item) => item.eligible).length;
   return <section className="card card-pad">
     <div className="card-title"><div><h2>People and shares</h2><p className="card-subtitle" style={{ margin: "5px 0 0" }}>Keep a clear view of each person’s share and payment.</p></div><div className="action-row"><Button variant="outline" onClick={() => setBulkOpen(!bulkOpen)}>Paste or import a list</Button><Button onClick={() => setAddOpen(!addOpen)}><UserRoundPlus size={15} /> Add person</Button></div></div>
-    {bulkOpen && <div className="card card-pad" style={{ marginBottom: 20, boxShadow: "none" }}><div className="card-title"><h3>Add a list</h3></div><p className="card-subtitle">One person per line. For a split fund, use name, contact, share amount on each line. Check a CSV first if you need to import it in one step.</p><form className="form-stack" onSubmit={(event) => void addFromList(event)}><Field label="People" name="bulkText" as="textarea" value={bulkText} onChange={setBulkText} placeholder={flowType === "SPLIT" ? "Ama, ama@example.com, 75.00\nKojo, +233000000000, 75.00" : "Ama, ama@example.com\nKojo, +233000000000"} rows={5} /><div className="action-row"><Button type="button" variant="outline" disabled={busy || !bulkText.trim()} onClick={() => void validateCsv()}>Check CSV</Button><Button type="submit" variant="outline" disabled={busy || !bulkText.trim()}>Add pasted list</Button>{importToken && <Button type="button" disabled={busy} onClick={() => void commitCsv()}>Import {importCount} rows</Button>}</div></form></div>}
+    {bulkOpen && <div className="card card-pad" style={{ marginBottom: 20, boxShadow: "none" }}><div className="card-title"><h3>Add a list</h3></div><p className="card-subtitle">One person per line. For a split fund, use name, contact, share amount on each line. Check a CSV first if you need to import it in one step.</p><form className="form-stack" onSubmit={(event) => void addFromList(event)}><Field label="People" name="bulkText" as="textarea" value={bulkText} onChange={setBulkText} placeholder={flowType === "SPLIT" ? "Ama, ama@example.com, 75.00\nKojo, +233000000000, 75.00" : "Ama, ama@example.com\nKojo, +233000000000"} rows={5} /><div className="action-row"><Button type="button" variant="outline" disabled={busy || !bulkText.trim()} onClick={() => void validateCsv()}>Check CSV</Button><Button type="submit" variant="outline" disabled={busy || !bulkText.trim()}>Add pasted list</Button>{importToken && <Button type="button" disabled={busy} onClick={() => setImportConfirmOpen(true)}>Import {importCount} rows</Button>}</div></form></div>}
     {addOpen && <form className="content-grid two" style={{ marginBottom: 22 }} onSubmit={(event) => void addMember(event)}><Field label="Name" name="name" placeholder="Full name" required /><Field label="Contact (optional)" name="contact" placeholder="Phone or email" /><Field label={`Share amount (${currency})`} name="share" type="number" placeholder="0.00" /><div style={{ display: "flex", alignItems: "end" }}><Button type="submit" disabled={busy}>{busy ? "Adding…" : "Add to roster"}</Button></div></form>}
     {editing && <form className="card card-pad form-stack" style={{ marginBottom: 20, boxShadow: "none" }} onSubmit={(event) => void saveMember(event)}><div className="card-title"><h3>Edit {editing.name}</h3><Button variant="quiet" onClick={() => setEditing(null)}>Cancel</Button></div><Field label="Name" name="name" value={editing.name} onChange={(value) => setEditing((current) => current ? { ...current, name: value } : current)} required /><Field label={`Share amount (${currency})`} name="share" type="number" value={editing.shareKobo ? fromMinorUnits(editing.shareKobo) : ""} onChange={(value) => setEditing((current) => current ? { ...current, shareKobo: value ? toMinorUnits(value) : undefined } : current)} /><label className="choice-option"><input name="excused" type="checkbox" defaultChecked={editing.status === "EXCUSED"} /><span>Excuse this person from the split</span></label><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save roster changes"}</Button></form>}
     {members.length ? <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Name</th><th>Share</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead><tbody>{members.map((member) => {
@@ -470,7 +520,7 @@ function PeoplePanel({ flowId, slug, flowType, members, nudges, currency, addOpe
       const paid = BigInt(member.paidKobo || "0");
       const owing = share > paid ? share - paid : 0n;
       const nudgeData = nudges.find((item) => item.memberId === member.id);
-      return <tr key={member.id}><td><strong>{member.name}</strong>{member.contact && <small>{member.contact}</small>}</td><td>{member.shareKobo ? formatMoney(member.shareKobo, currency) : "Not set"}</td><td>{formatMoney(member.paidKobo, currency)}</td><td>{formatMoney(owing, currency)}</td><td>{member.status.toLowerCase()}</td><td><div className="action-row">{nudgeData?.eligible && <Button variant="outline" onClick={() => void nudge(member.id)}><Bell size={13} /> Nudge</Button>}<Button variant="quiet" onClick={() => void rotateToken(member)}>New link</Button><Button variant="quiet" onClick={() => setEditing(member)}>Edit</Button><Button variant="quiet" onClick={() => void removeMember(member)}>Remove</Button></div></td></tr>;
+      return <tr key={member.id}><td><strong>{member.name}</strong>{member.contact && <small>{member.contact}</small>}</td><td>{member.shareKobo ? formatMoney(member.shareKobo, currency) : "Not set"}</td><td>{formatMoney(member.paidKobo, currency)}</td><td>{formatMoney(owing, currency)}</td><td>{member.status.toLowerCase()}</td><td><div className="action-row">{nudgeData?.eligible && <Button variant="outline" onClick={() => void nudge(member.id)}><Bell size={13} /> Nudge</Button>}<Button variant="quiet" onClick={() => void rotateToken(member)}>New link</Button><Button variant="quiet" onClick={() => setEditing(member)}>Edit</Button><Button variant="quiet" onClick={() => setRemoveTarget(member)}>Remove</Button></div></td></tr>;
     })}</tbody></table></div> : <EmptyState title="Add people to your split roster">Add names and shares. Each person gets a private link to check what they owe.</EmptyState>}
     {!!members.length && <div className="form-actions"><span className="text-muted text-small">{eligible} {eligible === 1 ? "person is" : "people are"} ready for a reminder.</span><Button variant="quiet" onClick={async () => {
       try {
@@ -480,6 +530,29 @@ function PeoplePanel({ flowId, slug, flowType, members, nudges, currency, addOpe
         setNotice("The reminder list is up to date.");
       } catch (reason) { setError(reason instanceof Error ? reason.message : "The reminder list could not be loaded."); }
     }}>Check reminder list</Button></div>}
+    {removeTarget && (
+      <ConfirmModal
+        title={`Remove ${removeTarget.name}?`}
+        message="They will be removed from this split roster and their personal payment link will stop working."
+        confirmLabel="Remove person"
+        cancelLabel="Keep on roster"
+        tone="danger"
+        busy={busy}
+        onConfirm={() => void removeMember(removeTarget)}
+        onCancel={() => setRemoveTarget(null)}
+      />
+    )}
+    {importConfirmOpen && (
+      <ConfirmModal
+        title={`Import ${importCount} people?`}
+        message="Each person will be added to this split roster with their share amount."
+        confirmLabel={`Import ${importCount} people`}
+        cancelLabel="Cancel"
+        busy={busy}
+        onConfirm={() => void commitCsv()}
+        onCancel={() => setImportConfirmOpen(false)}
+      />
+    )}
   </section>;
 }
 

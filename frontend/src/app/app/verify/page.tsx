@@ -1,286 +1,234 @@
-'use client';
+"use client";
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, CheckCircle2, Lock, ShieldCheck, Upload } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/auth/auth-provider';
-import { AppLayout } from '@/components/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
-import { ErrorBoundaryView } from '@/components/ui/error-boundary-view';
-import { FlowCardSkeleton } from '@/components/ui/skeleton';
-import { StatusPill } from '@/components/ui/status-pill';
-import { useToast } from '@/components/ui/toast';
-import { API_BASE_URL, createAuthedClient, extractApiError, unwrapApi } from '@/lib/api/client';
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Award, CheckCircle2, Lock, ShieldCheck, Upload } from "lucide-react";
+import { AppShell, Button, Field, Loading, Notice, SelectField } from "@/components/ui";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import type { components } from "@/lib/api/schema";
+
+type VerificationStatus = components["schemas"]["VerificationStatusDto"];
+type SignedUpload = components["schemas"]["SignedUploadResponseDto"];
 
 const TIERS = [
   {
-    tier: 'TIER_0',
-    title: 'Tier 0 · Unverified Account',
-    cap: 'Collect up to cap; payouts locked',
-    detail: 'Verify your payout bank/MoMo account via Kora in Step 5 to unlock Tier 1.',
+    tier: "TIER_0",
+    title: "Tier 0 · Unverified account",
+    cap: "Collect up to cap; payouts locked",
+    detail: "Verify your payout bank or mobile money account inside a fund to unlock Tier 1.",
   },
   {
-    tier: 'TIER_1',
-    title: 'Tier 1 · Bank/MoMo Verified',
-    cap: 'Up to ₦2,000,000 per payout',
-    detail: 'Unlocked automatically once your first Flow resolves a verified destination account.',
+    tier: "TIER_1",
+    title: "Tier 1 · Bank or MoMo verified",
+    cap: "Up to ₦2,000,000 per payout",
+    detail: "Unlocked automatically once your first fund resolves a verified destination account.",
   },
   {
-    tier: 'TIER_2',
-    title: 'Tier 2 · Government / Institutional ID',
-    cap: 'Unlimited disbursements + Priority review',
-    detail: 'Submit a valid Nigerian NIN, Passport, Driver Licence, or CAC certificate below.',
+    tier: "TIER_2",
+    title: "Tier 2 · Government or institutional ID",
+    cap: "Unlimited payouts + priority review",
+    detail: "Submit a valid Nigerian NIN, Passport, Driver's Licence, or CAC certificate below.",
   },
 ] as const;
 
 export default function TrustVerificationPage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
-  const { firebaseUser, idToken, loading: authLoading } = useAuth();
+  const { user, ready } = useAuth();
+  const [status, setStatus] = useState<VerificationStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const [docType, setDocType] = useState<'NIN' | 'PASSPORT' | 'DRIVERS_LICENSE' | 'CAC'>('NIN');
-  const [orgName, setOrgName] = useState('');
-  const [idLast4, setIdLast4] = useState('');
+  const [docType, setDocType] = useState<"NIN" | "PASSPORT" | "DRIVERS_LICENSE" | "CAC">("NIN");
+  const [orgName, setOrgName] = useState("");
+  const [idLast4, setIdLast4] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
+
+  const loadStatus = useCallback(async () => {
+    setError("");
+    try {
+      const data = await api.get<VerificationStatus>("/users/me/verification");
+      setStatus(data);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not load verification status.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!authLoading && !firebaseUser) {
-      router.replace('/auth?returnTo=/app/verify');
+    if (ready && !user) router.replace("/auth?returnTo=/app/verify");
+    if (ready && user) void loadStatus();
+  }, [ready, user, router, loadStatus]);
+
+  async function submitTier2(event: React.FormEvent) {
+    event.preventDefault();
+    if (!file) {
+      setError("Select a clear ID or CAC document image or PDF first.");
+      return;
     }
-  }, [authLoading, firebaseUser, router]);
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const signed = await api.post<SignedUpload>("/users/me/kyc/sign-upload", {
+        mimeType: file.type || "image/jpeg",
+      });
 
-  const verifyQuery = useQuery({
-    queryKey: ['my-verification', idToken],
-    enabled: Boolean(idToken),
-    queryFn: async () => {
-      if (!idToken) throw new Error('Not signed in');
-      const res = await createAuthedClient(idToken).GET('/users/me/verification');
-      return unwrapApi(res);
-    },
-  });
+      const form = new FormData();
+      form.append("file", file);
+      form.append("api_key", signed.apiKey);
+      form.append("timestamp", String(signed.timestamp));
+      form.append("signature", signed.signature);
+      form.append("folder", signed.folder);
+      form.append("type", signed.deliveryType);
 
-  const submitMutation = useMutation({
-    mutationFn: async () => {
-      if (!idToken) throw new Error('Not signed in');
-      if (!file) throw new Error('Select a clear ID or CAC document image/PDF first.');
-
-      setUploading(true);
-      try {
-        const client = createAuthedClient(idToken);
-        const signed = await unwrapApi(
-          await client.POST('/users/me/kyc/sign-upload', {
-            body: { mimeType: file.type || 'image/jpeg' },
-          }),
-        );
-
-        const form = new FormData();
-        form.append('file', file);
-        form.append('api_key', signed.apiKey);
-        form.append('timestamp', String(signed.timestamp));
-        form.append('signature', signed.signature);
-        form.append('folder', signed.folder);
-        form.append('type', signed.deliveryType);
-
-        const upRes = await fetch(
-          `https://api.cloudinary.com/v1_1/${signed.cloudName}/auto/upload`,
-          { method: 'POST', body: form },
-        );
-        if (!upRes.ok) {
-          throw new Error('Could not upload document to encrypted vault.');
-        }
-        const uploaded = (await upRes.json()) as { public_id: string };
-
-        return unwrapApi(
-          await client.POST('/users/me/kyc', {
-            body: {
-              documentType: docType,
-              cloudinaryId: uploaded.public_id,
-              organisationName: orgName.trim() || undefined,
-              idLast4: idLast4.trim() || undefined,
-            },
-          }),
-        );
-      } finally {
-        setUploading(false);
+      const upRes = await fetch(
+        `https://api.cloudinary.com/v1_1/${signed.cloudName}/auto/upload`,
+        { method: "POST", body: form },
+      );
+      if (!upRes.ok) {
+        throw new Error("Could not upload document to encrypted storage.");
       }
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['my-verification'] });
+      const uploaded = (await upRes.json()) as { public_id: string };
+
+      await api.post("/users/me/kyc", {
+        documentType: docType,
+        cloudinaryId: uploaded.public_id,
+        organisationName: orgName.trim() || undefined,
+        idLast4: idLast4.trim() || undefined,
+      });
+
       setFile(null);
-      showToast('Tier 2 documents submitted to Rive Ops review queue');
-    },
-    onError: (err) => showToast(extractApiError(err)),
-  });
-
-  if (authLoading || (!firebaseUser && !authLoading)) {
-    return (
-      <AppLayout>
-        <FlowCardSkeleton />
-      </AppLayout>
-    );
+      setNotice("Tier 2 documents submitted for review.");
+      await loadStatus();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not submit verification documents.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (verifyQuery.isError) {
-    return (
-      <AppLayout>
-        <ErrorBoundaryView
-          title="Unable to load verification status"
-          message={`${extractApiError(verifyQuery.error)} (API: ${API_BASE_URL})`}
-          onRetry={() => void verifyQuery.refetch()}
-        />
-      </AppLayout>
-    );
-  }
-
-  if (verifyQuery.isLoading || !verifyQuery.data) {
-    return (
-      <AppLayout>
-        <FlowCardSkeleton />
-      </AppLayout>
-    );
-  }
-
-  const status = verifyQuery.data;
+  if (!ready || !user) return null;
+  if (loading) return <AppShell backHref="/app" title="Trust & verification"><Loading label="Loading verification status" /></AppShell>;
 
   return (
-    <AppLayout>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div>
-          <p className="text-xs font-semibold tracking-wider text-river-700 uppercase">
-            Trust &amp; Limits
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-semibold text-ink-950">
-            Organiser Verification ({status.kycTier.replace('_', ' ')})
-          </h1>
-          <p className="mt-2 text-sm text-ink-600">
-            Higher trust tiers unlock larger payout releases without friction while protecting
-            contributors.
-          </p>
-        </div>
+    <AppShell backHref="/app" title="Trust & verification">
+      <div className="page-stack">
+        {error && <Notice tone="error">{error}</Notice>}
+        {notice && <Notice tone="success">{notice}</Notice>}
 
-        {/* Tier Cards */}
-        <div className="space-y-3">
-          {TIERS.map((item) => {
-            const unlocked =
-              status.kycTier === 'TIER_2' ||
-              (status.kycTier === 'TIER_1' && item.tier !== 'TIER_2') ||
-              item.tier === 'TIER_0';
-
-            return (
-              <div
-                key={item.tier}
-                className={
-                  status.kycTier === item.tier
-                    ? 'rounded-[20px] border border-river-700 bg-river-100/45 p-5'
-                    : 'rounded-[20px] border border-line bg-surface p-5'
-                }
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {unlocked ? (
-                      <CheckCircle2 className="h-5 w-5 text-success" />
-                    ) : (
-                      <Lock className="h-5 w-5 text-ink-400" />
-                    )}
-                    <h2 className="text-base font-semibold text-ink-950">{item.title}</h2>
-                  </div>
-                  <StatusPill
-                    tone={status.kycTier === item.tier ? 'success' : unlocked ? 'river' : 'muted'}
-                    label={item.cap}
-                  />
+        {status && (
+          <>
+            <div className="card card-pad">
+              <div className="card-title">
+                <div>
+                  <span className="page-kicker">Organiser trust level</span>
+                  <h2 style={{ margin: "4px 0 0" }}>{status.kycTier.replace("_", " ")}</h2>
                 </div>
-                <p className="mt-2 text-sm text-ink-600">{item.detail}</p>
+                <span className="badge-pill success">
+                  <ShieldCheck size={14} /> Active tier
+                </span>
               </div>
-            );
-          })}
-        </div>
+              <p className="text-muted text-small" style={{ margin: "0 0 18px" }}>
+                Higher trust tiers unlock larger payout releases without friction while protecting contributors.
+              </p>
 
-        {/* Tier 2 Submission Form */}
-        {status.kycTier !== 'TIER_2' && (
-          <section className="space-y-4 rounded-[24px] border border-line bg-surface p-6 shadow-[var(--shadow-1)]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-river-700" />
-                <h2 className="text-lg font-semibold text-ink-950">
-                  Apply for Tier 2 (Unlimited Payouts)
-                </h2>
+              <div className="tier-grid">
+                {TIERS.map((item) => {
+                  const unlocked =
+                    status.kycTier === "TIER_2" ||
+                    (status.kycTier === "TIER_1" && item.tier !== "TIER_2") ||
+                    item.tier === "TIER_0";
+                  const current = status.kycTier === item.tier;
+                  return (
+                    <div key={item.tier} className={`tier-card ${current ? "active" : ""}`}>
+                      <div className="tier-card-head">
+                        <span className="icon-text">
+                          {unlocked ? <CheckCircle2 size={17} /> : <Lock size={17} />}
+                          <strong style={{ fontSize: 14 }}>{item.title}</strong>
+                        </span>
+                        <span className={`badge-pill ${current ? "success" : ""}`}>{item.cap}</span>
+                      </div>
+                      <p className="text-muted text-small" style={{ margin: 0 }}>{item.detail}</p>
+                    </div>
+                  );
+                })}
               </div>
-              {status.latestSubmissionStatus === 'KYC_TIER2_SUBMITTED' && (
-                <StatusPill tone="warning" label="Under Ops Review" />
-              )}
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Document type">
-                <select
-                  value={docType}
-                  onChange={(e) =>
-                    setDocType(e.target.value as 'NIN' | 'PASSPORT' | 'DRIVERS_LICENSE' | 'CAC')
-                  }
-                  className="min-h-12 w-full rounded-[12px] border border-line bg-surface px-3 text-sm text-ink-950"
-                >
-                  <option value="NIN">Nigerian NIN Slip / Card</option>
-                  <option value="PASSPORT">International Passport</option>
-                  <option value="DRIVERS_LICENSE">Driver&apos;s Licence</option>
-                  <option value="CAC">CAC Certificate / School Registration</option>
-                </select>
-              </Field>
+            {status.kycTier !== "TIER_2" && (
+              <section className="card card-pad">
+                <div className="card-title">
+                  <span className="icon-text">
+                    <Award size={18} />
+                    <h2>Apply for Tier 2 (Unlimited payouts)</h2>
+                  </span>
+                  {status.latestSubmissionStatus === "KYC_TIER2_SUBMITTED" && (
+                    <span className="badge-pill">Under review</span>
+                  )}
+                </div>
 
-              <Field label="Last 4 digits (optional)">
-                <input
-                  type="text"
-                  value={idLast4}
-                  onChange={(e) => setIdLast4(e.target.value)}
-                  maxLength={8}
-                  placeholder="7890"
-                  className="min-h-12 w-full rounded-[12px] border border-line bg-surface px-3.5 text-sm text-ink-950"
-                />
-              </Field>
-            </div>
+                <form className="form-stack" noValidate onSubmit={(e) => void submitTier2(e)}>
+                  <div className="content-grid two">
+                    <SelectField
+                      label="Document type"
+                      name="docType"
+                      value={docType}
+                      onChange={(value) => setDocType(value as typeof docType)}
+                      options={[
+                        { value: "NIN", label: "Nigerian NIN Slip / Card" },
+                        { value: "PASSPORT", label: "International Passport" },
+                        { value: "DRIVERS_LICENSE", label: "Driver's Licence" },
+                        { value: "CAC", label: "CAC Certificate / School Registration" },
+                      ]}
+                    />
+                    <Field
+                      label="Last 4 digits (optional)"
+                      name="idLast4"
+                      placeholder="7890"
+                      value={idLast4}
+                      onChange={setIdLast4}
+                    />
+                  </div>
 
-            <Field label="Organisation / School / Hospital Name (if applicable)">
-              <input
-                type="text"
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-                placeholder="e.g. LUTH Support Committee"
-                className="min-h-12 w-full rounded-[12px] border border-line bg-surface px-3.5 text-sm text-ink-950"
-              />
-            </Field>
+                  <Field
+                    label="Organisation / School / Hospital name (optional)"
+                    name="orgName"
+                    placeholder="e.g. LUTH Support Committee"
+                    value={orgName}
+                    onChange={setOrgName}
+                  />
 
-            <Field
-              label="Upload Document (JPG, PNG, WebP, or PDF max 10MB)"
-              hint="Stored encrypted with restricted reviewer delivery and never displayed publicly."
-            >
-              <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-surface-2 px-4 text-sm font-medium text-ink-950 hover:border-river-500">
-                <Upload className="h-4 w-4 text-river-700" />
-                <span>{file ? file.name : 'Choose ID / CAC file…'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                  className="hidden"
-                />
-              </label>
-            </Field>
+                  <div className="field">
+                    <span className="field-label">Upload document (JPG, PNG, WebP, or PDF up to 10 MB)</span>
+                    <label className="upload-zone">
+                      <Upload size={18} />
+                      <strong>{file ? file.name : "Choose ID or CAC file from your device"}</strong>
+                      <span>Stored encrypted and never displayed publicly.</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        style={{ display: "none" }}
+                        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                      />
+                    </label>
+                  </div>
 
-            <Button
-              type="button"
-              variant="primary"
-              disabled={!file}
-              loading={uploading || submitMutation.isPending}
-              onClick={() => submitMutation.mutate()}
-            >
-              <ShieldCheck className="h-4 w-4" />
-              Submit for Tier 2 Review
-            </Button>
-          </section>
+                  <div>
+                    <Button type="submit" disabled={!file || busy}>
+                      <ShieldCheck size={16} />
+                      {busy ? "Submitting..." : "Submit for Tier 2 review"}
+                    </Button>
+                  </div>
+                </form>
+              </section>
+            )}
+          </>
         )}
       </div>
-    </AppLayout>
+    </AppShell>
   );
 }

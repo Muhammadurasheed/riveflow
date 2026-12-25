@@ -1,27 +1,29 @@
-import Link from 'next/link';
-import { PublicLayout } from '@/components/layouts/public-layout';
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { AppShell } from "@/components/ui";
 
 export default function PrivacyPage() {
   return (
-    <PublicLayout>
-      <article className="space-y-4 rounded-[24px] border border-line bg-surface p-6 shadow-[var(--shadow-1)]">
-        <h1 className="font-display text-3xl font-semibold text-ink-950">Privacy Policy</h1>
-        <p className="text-sm leading-relaxed text-ink-600">
-          Every public Flow page is marked `noindex, nofollow` and never indexed in public search
-          directories. Contributors choose their own visibility per contribution, and the strictest
-          privacy setting always wins.
+    <AppShell backHref="/" title="Privacy Policy">
+      <article className="card card-pad page-stack">
+        <p style={{ margin: 0, color: "var(--ink-soft)", lineHeight: 1.75 }}>
+          Every public fund page is marked <code>noindex, nofollow</code> and never indexed in public
+          search directories. Contributors choose their own visibility per contribution, and the
+          strictest privacy setting always wins.
         </p>
-        <p className="text-sm leading-relaxed text-ink-600">
-          For data inquiries or deletion requests, contact{' '}
-          <a href="mailto:rasheed@riveflow.live" className="font-medium text-river-700 hover:underline">
-            rasheed@riveflow.live
+        <p style={{ margin: 0, color: "var(--ink-soft)", lineHeight: 1.75 }}>
+          For data inquiries or deletion requests, contact{" "}
+          <a href="mailto:hello@riveflow.app" className="text-link">
+            hello@riveflow.app
           </a>
           .
         </p>
-        <Link href="/" className="inline-block text-sm font-semibold text-river-700 hover:underline">
-          Back to home
-        </Link>
+        <div>
+          <Link href="/" className="text-link">
+            <ArrowLeft size={14} /> Back to home
+          </Link>
+        </div>
       </article>
-    </PublicLayout>
+    </AppShell>
   );
 }

@@ -6,7 +6,7 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DocumentKind, DocumentVisibility, FlowCategory } from '@prisma/client';
 import { v2 as cloudinary } from 'cloudinary';
-import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 export class SignUploadDto {
@@ -20,6 +20,18 @@ export class SignUploadDto {
   mimeType!: string;
 
   @ApiProperty({ example: 524288 })
+  @IsInt()
+  @Min(1)
+  @Max(10 * 1024 * 1024)
+  sizeBytes!: number;
+}
+
+export class SignFlowMediaUploadDto {
+  @ApiProperty({ enum: ['image/jpeg', 'image/png', 'image/webp'], example: 'image/jpeg' })
+  @IsIn(['image/jpeg', 'image/png', 'image/webp'])
+  mimeType!: string;
+
+  @ApiProperty({ example: 524288, maximum: 10 * 1024 * 1024 })
   @IsInt()
   @Min(1)
   @Max(10 * 1024 * 1024)
@@ -75,6 +87,9 @@ export class SignedUploadResponseDto {
 }
 
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+const ALLOWED_MEDIA_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_MEDIA_SIZE_BYTES = 10 * 1024 * 1024;
+const MEDIA_ALLOWED_FORMATS = 'jpg,png,webp';
 
 @Injectable()
 export class DocumentsService {
@@ -107,6 +122,43 @@ export class DocumentsService {
 
     const signature = cloudinary.utils.api_sign_request(
       { timestamp, folder, type: deliveryType },
+      apiSecret,
+    );
+
+    return { cloudName, apiKey, timestamp, signature, folder, deliveryType };
+  }
+
+  signMediaUpload(flowId: string, dto: SignFlowMediaUploadDto): SignedUploadResponseDto {
+    if (
+      !ALLOWED_MEDIA_MIME.has(dto.mimeType) ||
+      !Number.isInteger(dto.sizeBytes) ||
+      dto.sizeBytes < 1 ||
+      dto.sizeBytes > MAX_MEDIA_SIZE_BYTES
+    ) {
+      throw new BadRequestException({
+        code: 'INVALID_MEDIA_UPLOAD',
+        message: 'Choose a JPG, PNG, or WebP image smaller than 10 MB.',
+      });
+    }
+
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+    if (!cloudName || !apiKey || !apiSecret || cloudName === 'your-cloud-name') {
+      throw new ServiceUnavailableException({
+        code: 'UPLOADS_NOT_CONFIGURED',
+        message: 'Image uploads are not available right now.',
+      });
+    }
+
+    cloudinary.config({ cloud_name: cloudName, api_key: apiKey, api_secret: apiSecret });
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const deliveryType = 'upload';
+    const folder = `riveflow/media/${flowId}`;
+    const signature = cloudinary.utils.api_sign_request(
+      { timestamp, folder, type: deliveryType, allowed_formats: MEDIA_ALLOWED_FORMATS },
       apiSecret,
     );
 

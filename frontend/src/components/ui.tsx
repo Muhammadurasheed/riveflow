@@ -3,13 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  InstagramLogo,
+  LinkedinLogo,
+  XLogo,
+} from "@phosphor-icons/react";
+import {
+  AlertCircle,
   Check,
   ChevronLeft,
   CircleHelp,
   LoaderCircle,
-  LogOut,
   Menu,
   Moon,
+  Plus,
   Sun,
   X,
 } from "lucide-react";
@@ -52,11 +58,13 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
   const { user, signOutUser } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const drawerRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!window.location.hash) {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
     }
+    setMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -67,6 +75,42 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
     document.documentElement.classList.toggle("dark", enabled);
   }, []);
 
+  useEffect(() => {
+    const dialog = drawerRef.current;
+    if (!dialog) return;
+    if (menuOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [menuOpen]);
+
+  useEffect(() => {
+    const dialog = drawerRef.current;
+    if (!dialog) return;
+    const onClose = () => setMenuOpen(false);
+    dialog.addEventListener("close", onClose);
+    let pressedOutside = false;
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (!("closedBy" in HTMLDialogElement.prototype)) pressedOutside = isOutside(e);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (!("closedBy" in HTMLDialogElement.prototype) && pressedOutside && isOutside(e)) dialog.close();
+      pressedOutside = false;
+    };
+    dialog.addEventListener("pointerdown", onPointerDown);
+    dialog.addEventListener("pointerup", onPointerUp);
+    return () => {
+      dialog.removeEventListener("close", onClose);
+      dialog.removeEventListener("pointerdown", onPointerDown);
+      dialog.removeEventListener("pointerup", onPointerUp);
+    };
+  }, []);
+
   function toggleTheme() {
     const next = !isDark;
     setIsDark(next);
@@ -75,6 +119,8 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
   }
 
   const appLinks = pathname.startsWith("/app") || pathname === "/me" || pathname === "/admin";
+  const isNewFund = pathname === "/app/new";
+
   return (
     <header
       className={`site-header ${dark ? "site-header-dark" : ""} ${appLinks ? "app-header" : ""}`}
@@ -82,25 +128,110 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
     >
       <div className="nav-shell">
         <Brand inverse={dark} />
-        {appLinks && <nav id="site-navigation" className={`nav-links ${menuOpen ? "nav-open" : ""}`} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
-          <Link href="/app">My funds</Link>
-          <Link href="/app/verify">Trust & safety</Link>
-          <Link href="/app/account">Account</Link>
-          {user && <button className="nav-signout" onClick={() => void signOutUser()}><LogOut size={15} /> Sign out</button>}
-        </nav>}
+        {appLinks && (
+          <nav className="nav-links" aria-label="Main navigation">
+            <Link href="/app">My funds</Link>
+            <Link href="/app/payouts">Payouts</Link>
+            <Link href="/app/verify">Trust &amp; safety</Link>
+            <Link href="/app/account">Account</Link>
+            {user && (
+              <button type="button" className="nav-signout" onClick={() => void signOutUser()}>
+                Sign out
+              </button>
+            )}
+          </nav>
+        )}
         <div className="nav-actions">
-          <button className="icon-button theme-toggle" aria-label="Toggle dark mode" onClick={toggleTheme}>
+          <button type="button" className="icon-button theme-toggle" aria-label="Toggle dark mode" onClick={toggleTheme}>
             {isDark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          {!user && <Link href="/auth" className="nav-signin-link">Sign in</Link>}
-          {user ? <Button href="/app" variant="primary" className="nav-cta">Open app</Button> : (
-            <Button href="/auth" variant="primary" className="nav-cta">Start a fund</Button>
+          {appLinks ? (
+            isNewFund ? (
+              <Button href="/app" variant="outline" className="nav-cta">My funds</Button>
+            ) : (
+              <Button href="/app/new" variant="primary" className="nav-cta"><Plus size={15} /> Start a fund</Button>
+            )
+          ) : user ? (
+            <>
+              <Link href="/app" className="nav-signin-link">Open app</Link>
+              <Button href="/app/new" variant="primary" className="nav-cta">Start a fund</Button>
+            </>
+          ) : (
+            <>
+              <Link href="/auth?returnTo=/app" className="nav-signin-link">Sign in</Link>
+              <Button href="/auth?returnTo=/app/new" variant="primary" className="nav-cta">Start a fund</Button>
+            </>
           )}
-          {appLinks && <button className="icon-button menu-toggle" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="site-navigation" onClick={() => setMenuOpen(!menuOpen)}>
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>}
+          {appLinks && (
+            <button
+              type="button"
+              className="icon-button menu-toggle"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav-drawer"
+              onClick={() => setMenuOpen((prev) => !prev)}
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          )}
         </div>
       </div>
+
+      {appLinks && (
+      <dialog
+        ref={drawerRef}
+        id="mobile-nav-drawer"
+        className="nav-drawer"
+        aria-label="Navigation menu"
+        {...({ closedby: "any" } as Record<string, string>)}
+      >
+        <div className="nav-drawer-head">
+          <Brand />
+          <button type="button" className="icon-button" aria-label="Close menu" autoFocus onClick={() => setMenuOpen(false)}>
+            <X size={18} />
+          </button>
+        </div>
+        <nav className="nav-drawer-links" aria-label="Mobile navigation" onClick={() => setMenuOpen(false)}>
+          {appLinks || user ? (
+            <>
+              <Link href="/app" className={pathname === "/app" ? "active" : undefined}>My funds</Link>
+              <Link href="/app/new" className={pathname === "/app/new" ? "active" : undefined}>Start a fund</Link>
+              <Link href="/app/payouts" className={pathname === "/app/payouts" ? "active" : undefined}>Payouts</Link>
+              <Link href="/app/verify" className={pathname === "/app/verify" ? "active" : undefined}>Trust &amp; safety</Link>
+              <Link href="/app/account" className={pathname === "/app/account" ? "active" : undefined}>Account</Link>
+            </>
+          ) : (
+            <>
+              <Link href="/#how-it-works">How it works</Link>
+              <Link href="/#cross-border">Cross-border</Link>
+              <Link href="/fees">Fee calculator</Link>
+              <Link href="/#faq">Common questions</Link>
+            </>
+          )}
+        </nav>
+        <div className="nav-drawer-foot">
+          {user ? (
+            <>
+              {!appLinks && <Button href="/app" variant="primary" onClick={() => setMenuOpen(false)}>Open app</Button>}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setMenuOpen(false);
+                  void signOutUser();
+                }}
+              >
+                Sign out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button href="/auth?returnTo=/app/new" variant="primary" onClick={() => setMenuOpen(false)}>Start a fund</Button>
+              <Button href="/auth?returnTo=/app" variant="outline" onClick={() => setMenuOpen(false)}>Sign in</Button>
+            </>
+          )}
+        </div>
+      </dialog>
+      )}
     </header>
   );
 }
@@ -120,39 +251,30 @@ export function AppShell({ children, title, backHref }: { children: React.ReactN
 
 export function Footer() {
   return (
-    <footer className="site-footer-rich">
-      <div className="footer-grid">
-        <div className="footer-brand-col">
+    <footer className="site-footer-minimal">
+      <div className="footer-minimal-inner">
+        <div className="footer-minimal-brand">
           <Brand />
-          <p>A clear place to collect together, split shared costs, and keep the record.</p>
+          <p>Experience better group collections and fund pooling.</p>
+          <span>© {new Date().getFullYear()} riveflow</span>
         </div>
-        <div className="footer-col">
-          <h4>Product</h4>
-          <ul>
-            <li><Link href="/#how-it-works">How it works</Link></li>
-            <li><Link href="/#cross-border">Cross-border map</Link></li>
-            <li><Link href="/fees">Fee calculator</Link></li>
-            <li><Link href="/auth">Start a fund</Link></li>
-          </ul>
+        <nav className="footer-minimal-links" aria-label="Footer">
+          <Link href="/terms">Terms &amp; Conditions</Link>
+          <Link href="/compliance">Compliance</Link>
+          <Link href="/privacy">Privacy Policy</Link>
+          <a href="mailto:hello@riveflow.app">Contact us</a>
+        </nav>
+        <div className="footer-socials" aria-label="Social links">
+          <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)">
+            <XLogo size={18} weight="regular" />
+          </a>
+          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+            <InstagramLogo size={18} weight="regular" />
+          </a>
+          <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+            <LinkedinLogo size={18} weight="regular" />
+          </a>
         </div>
-        <div className="footer-col">
-          <h4>Resources</h4>
-          <ul>
-            <li><Link href="/app/verify">Organiser verification</Link></li>
-            <li><Link href="/status">Service status</Link></li>
-            <li><Link href="/me">Contributor records</Link></li>
-            <li><Link href="/#faq">Common questions</Link></li>
-          </ul>
-        </div>
-        <div className="footer-col">
-          <h4>Contact</h4>
-          <ul>
-            <li><a href="mailto:hello@riveflow.app">Contact us</a></li>
-          </ul>
-        </div>
-      </div>
-      <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} riveflow</span>
       </div>
     </footer>
   );
@@ -166,7 +288,9 @@ export function Field({
   required,
   value,
   onChange,
+  onBlur,
   hint,
+  error,
   min,
   max,
   minLength,
@@ -176,6 +300,7 @@ export function Field({
   icon,
   trailing,
   autoComplete,
+  inputMode,
 }: {
   label: string;
   name: string;
@@ -184,7 +309,9 @@ export function Field({
   required?: boolean;
   value?: string;
   onChange?: (value: string) => void;
+  onBlur?: () => void;
   hint?: string;
+  error?: string;
   min?: string;
   max?: string;
   minLength?: number;
@@ -194,17 +321,39 @@ export function Field({
   icon?: React.ReactNode;
   trailing?: React.ReactNode;
   autoComplete?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
 }) {
+  const fieldId = useId();
+  const describedBy = [
+    error ? `${fieldId}-error` : "",
+    hint ? `${fieldId}-hint` : "",
+  ].filter(Boolean).join(" ") || undefined;
+
   return (
-    <label className="field">
-      <span className="field-label">{label}{required && <span className="required-mark"> *</span>}</span>
+    <div className="field">
+      <label className="field-label" htmlFor={fieldId}>
+        {label}{required && <span className="required-mark"> *</span>}
+      </label>
       {as === "textarea" ? (
-        <textarea name={name} placeholder={placeholder} required={required} disabled={disabled} value={value} onChange={(event) => onChange?.(event.target.value)} rows={rows} />
+        <textarea
+          id={fieldId}
+          name={name}
+          placeholder={placeholder}
+          required={required}
+          disabled={disabled}
+          value={value}
+          onChange={(event) => onChange?.(event.target.value)}
+          onBlur={onBlur}
+          rows={rows}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+        />
       ) : (
         <div className="field-control-wrap">
           {icon && <span className="field-icon-badge" aria-hidden="true">{icon}</span>}
           <input
-            className={icon ? "has-prefix" : undefined}
+            id={fieldId}
+            className={[icon ? "has-prefix" : "", trailing ? "has-trailing" : ""].filter(Boolean).join(" ") || undefined}
             name={name}
             type={type}
             placeholder={placeholder}
@@ -212,16 +361,26 @@ export function Field({
             disabled={disabled}
             value={value}
             autoComplete={autoComplete}
+            inputMode={inputMode}
             onChange={(event) => onChange?.(event.target.value)}
+            onBlur={onBlur}
             min={min}
             max={max}
             minLength={minLength}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
           />
           {trailing && <span className="field-trailing">{trailing}</span>}
         </div>
       )}
-      {hint && <span className="field-hint">{hint}</span>}
-    </label>
+      {error && (
+        <span id={`${fieldId}-error`} className="field-error" role="alert">
+          <AlertCircle size={14} aria-hidden="true" />
+          <span>{error}</span>
+        </span>
+      )}
+      {hint && <span id={`${fieldId}-hint`} className="field-hint">{hint}</span>}
+    </div>
   );
 }
 
@@ -357,4 +516,100 @@ export function StatusNotice({ children }: { children: React.ReactNode }) {
 
 export function PageError({ message }: { message: string }) {
   return <Notice tone="error">{message}</Notice>;
+}
+
+export function ConfirmModal({
+  title,
+  message,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  tone = "primary",
+  busy = false,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: "primary" | "danger";
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <SheetModal title={title} onClose={onCancel}>
+      <p style={{ margin: 0, color: "var(--ink-soft)", fontSize: 14, lineHeight: 1.6 }}>{message}</p>
+      <div className="form-actions" style={{ marginTop: 8 }}>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
+          {cancelLabel}
+        </Button>
+        <Button type="button" variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm} disabled={busy}>
+          {busy ? "Please wait..." : confirmLabel}
+        </Button>
+      </div>
+    </SheetModal>
+  );
+}
+
+export function PromptModal({
+  title,
+  message,
+  label,
+  placeholder,
+  confirmLabel = "Submit",
+  cancelLabel = "Cancel",
+  busy = false,
+  onSubmit,
+  onCancel,
+}: {
+  title: string;
+  message?: string;
+  label: string;
+  placeholder?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  busy?: boolean;
+  onSubmit: (value: string) => void;
+  onCancel: () => void;
+}) {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState("");
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!value.trim()) {
+      setError(`Please enter ${label.toLowerCase()} before continuing.`);
+      return;
+    }
+    onSubmit(value.trim());
+  }
+
+  return (
+    <SheetModal title={title} onClose={onCancel}>
+      <form className="form-stack" noValidate onSubmit={handleSubmit}>
+        {message && <p style={{ margin: 0, color: "var(--ink-soft)", fontSize: 14, lineHeight: 1.6 }}>{message}</p>}
+        <Field
+          label={label}
+          name="promptValue"
+          placeholder={placeholder}
+          value={value}
+          onChange={(next) => {
+            setValue(next);
+            if (error) setError("");
+          }}
+          error={error}
+          required
+        />
+        <div className="form-actions">
+          <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
+            {cancelLabel}
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy}>
+            {busy ? "Please wait..." : confirmLabel}
+          </Button>
+        </div>
+      </form>
+    </SheetModal>
+  );
 }
