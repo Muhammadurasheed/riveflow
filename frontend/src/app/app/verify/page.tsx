@@ -126,13 +126,15 @@ export default function TrustVerificationPage() {
               <div className="card-title">
                 <div>
                   <span className="page-kicker">Organiser trust level</span>
-                  <h2 style={{ margin: "4px 0 0" }}>{status.kycTier.replace("_", " ")}</h2>
+                  <h2 style={{ margin: "6px 0 0", fontSize: 22 }}>
+                    {status.kycTier.replace("TIER_", "Tier ")}
+                  </h2>
                 </div>
                 <span className="badge-pill success">
                   <ShieldCheck size={14} /> Active tier
                 </span>
               </div>
-              <p className="text-muted text-small" style={{ margin: "0 0 18px" }}>
+              <p className="text-muted text-small" style={{ margin: "0 0 20px" }}>
                 Higher trust tiers unlock larger payout releases without friction while protecting contributors.
               </p>
 
@@ -146,13 +148,16 @@ export default function TrustVerificationPage() {
                   return (
                     <div key={item.tier} className={`tier-card ${current ? "active" : ""}`}>
                       <div className="tier-card-head">
-                        <span className="icon-text">
-                          {unlocked ? <CheckCircle2 size={17} /> : <Lock size={17} />}
-                          <strong style={{ fontSize: 14 }}>{item.title}</strong>
+                        <span className="tier-card-title">
+                          {unlocked ? <CheckCircle2 size={18} /> : <Lock size={18} />}
+                          <strong>{item.title}</strong>
                         </span>
-                        <span className={`badge-pill ${current ? "success" : ""}`}>{item.cap}</span>
+                        <span className={`badge-pill ${current ? "success" : ""}`}>
+                          {current ? "Current" : unlocked ? "Unlocked" : "Locked"}
+                        </span>
                       </div>
-                      <p className="text-muted text-small" style={{ margin: 0 }}>{item.detail}</p>
+                      <div className="tier-card-cap">{item.cap}</div>
+                      <p className="tier-card-desc">{item.detail}</p>
                     </div>
                   );
                 })}

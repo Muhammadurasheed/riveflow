@@ -7,15 +7,15 @@ export default function PrivacyPage() {
     <AppShell backHref="/" title="Privacy Policy">
       <article className="card card-pad page-stack">
         <p style={{ margin: 0, color: "var(--ink-soft)", lineHeight: 1.75 }}>
-          Every public fund page is marked <code>noindex, nofollow</code> and never indexed in public
-          search directories. Contributors choose their own visibility per contribution, and the
-          strictest privacy setting always wins.
+          Public fund pages are kept private to the people you share them with and are never listed
+          in search engines or public directories. Contributors choose how their name and amount
+          appear per contribution, and the strictest privacy setting always applies.
         </p>
         <p style={{ margin: 0, color: "var(--ink-soft)", lineHeight: 1.75 }}>
-          For data inquiries or deletion requests, contact{" "}
-          <a href="mailto:hello@riveflow.app" className="text-link">
-            hello@riveflow.app
-          </a>
+          For data inquiries or deletion requests, reach out through our{" "}
+          <Link href="/contact" className="text-link">
+            contact form
+          </Link>
           .
         </p>
         <div>

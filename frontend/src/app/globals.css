@@ -2235,6 +2235,118 @@ dialog.nav-drawer::backdrop {
   font-size: 13.5px;
 }
 
+/* Desktop nav spacing */
+.app-header .nav-links {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-left: auto;
+  margin-right: 24px;
+}
+.app-header .nav-signout {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.app-header .nav-signout:hover {
+  color: var(--accent);
+}
+.nav-drawer-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Fix mobile overflow on Cross-Border section & Group Funds cards */
+.cross-border-layout,
+.cross-border-layout > *,
+.cross-border-copy,
+.cross-border-preview,
+.fx-card,
+.fx-entry,
+.fund-list,
+.fund-row {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.cross-border-points span {
+  min-width: 0;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.cross-border-points svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+@media (max-width: 620px) {
+  .cross-border-section {
+    padding-inline: 20px;
+  }
+  .cross-border-copy h2 {
+    font-size: 32px;
+  }
+  .fund-row {
+    gap: 10px;
+    padding: 12px;
+  }
+  .fund-avatar {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  .fund-row-amount {
+    flex-shrink: 0;
+  }
+  .fund-row > svg {
+    flex-shrink: 0;
+  }
+}
+
+/* Improved Organiser Verification Tier Cards */
+.tier-card {
+  gap: 8px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--paper);
+}
+.tier-card.active {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 10%, var(--paper));
+}
+.tier-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+}
+.tier-card-title svg {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+.tier-card.active .tier-card-title svg {
+  color: var(--green);
+}
+.tier-card-cap {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tier-card.active .tier-card-cap {
+  color: var(--green);
+}
+.tier-card-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
 /* Minimal Footer */
 .site-footer-minimal {
   padding: 28px 24px;

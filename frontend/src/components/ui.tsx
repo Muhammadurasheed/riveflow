@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
 export function Brand({ inverse = false }: { inverse?: boolean }) {
@@ -121,6 +122,22 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
   const appLinks = pathname.startsWith("/app") || pathname === "/me" || pathname === "/admin";
   const isNewFund = pathname === "/app/new";
 
+  useEffect(() => {
+    if (!user || !appLinks) return;
+    const warm = () => {
+      api.prefetch("/flows");
+      api.prefetch("/users/me");
+      api.prefetch("/users/me/verification");
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(warm, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warm, 350);
+    return () => window.clearTimeout(timer);
+  }, [user, appLinks]);
+
   return (
     <header
       className={`site-header ${dark ? "site-header-dark" : ""} ${appLinks ? "app-header" : ""}`}
@@ -130,10 +147,10 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
         <Brand inverse={dark} />
         {appLinks && (
           <nav className="nav-links" aria-label="Main navigation">
-            <Link href="/app">My funds</Link>
-            <Link href="/app/payouts">Payouts</Link>
-            <Link href="/app/verify">Trust &amp; safety</Link>
-            <Link href="/app/account">Account</Link>
+            <Link href="/app" onMouseEnter={() => api.prefetch("/flows")} onFocus={() => api.prefetch("/flows")}>My funds</Link>
+            <Link href="/app/payouts" onMouseEnter={() => api.prefetch("/flows")} onFocus={() => api.prefetch("/flows")}>Payouts</Link>
+            <Link href="/app/verify" onMouseEnter={() => api.prefetch("/users/me/verification")} onFocus={() => api.prefetch("/users/me/verification")}>Trust &amp; safety</Link>
+            <Link href="/app/account" onMouseEnter={() => api.prefetch("/users/me")} onFocus={() => api.prefetch("/users/me")}>Account</Link>
             {user && (
               <button type="button" className="nav-signout" onClick={() => void signOutUser()}>
                 Sign out
@@ -186,7 +203,7 @@ export function SiteHeader({ dark = false }: { dark?: boolean }) {
         {...({ closedby: "any" } as Record<string, string>)}
       >
         <div className="nav-drawer-head">
-          <Brand />
+          <span className="nav-drawer-title">Menu</span>
           <button type="button" className="icon-button" aria-label="Close menu" autoFocus onClick={() => setMenuOpen(false)}>
             <X size={18} />
           </button>
@@ -262,7 +279,7 @@ export function Footer() {
           <Link href="/terms">Terms &amp; Conditions</Link>
           <Link href="/compliance">Compliance</Link>
           <Link href="/privacy">Privacy Policy</Link>
-          <a href="mailto:hello@riveflow.app">Contact us</a>
+          <Link href="/contact">Contact us</Link>
         </nav>
         <div className="footer-socials" aria-label="Social links">
           <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)">

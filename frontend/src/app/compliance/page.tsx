@@ -11,15 +11,15 @@ export default function CompliancePage() {
           <strong>Verified payouts &amp; transparent records</strong>
         </div>
         <p style={{ margin: 0, color: "var(--ink-soft)", lineHeight: 1.75 }}>
-          RiveFlow enforces destination account verification before disbursements are enabled,
-          tiered organiser identity checks for higher payout limits, and immutable ledger records
-          for every online and cash contribution.
+          RiveFlow verifies destination payout accounts before disbursements are enabled, applies
+          tiered organiser identity checks for higher payout limits, and maintains tamper-evident
+          ledger records for every online and cash contribution.
         </p>
         <p style={{ margin: 0, color: "var(--ink-soft)", lineHeight: 1.75 }}>
-          For compliance or verification inquiries, contact{" "}
-          <a href="mailto:hello@riveflow.app" className="text-link">
-            hello@riveflow.app
-          </a>
+          For compliance or verification inquiries, reach out via our{" "}
+          <Link href="/contact" className="text-link">
+            contact form
+          </Link>
           .
         </p>
         <div>
